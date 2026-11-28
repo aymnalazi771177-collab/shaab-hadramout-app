@@ -2517,3 +2517,7 @@ body.dark-mode .fan-prediction-gate-choice{background:rgba(219,30,36,.1);border-
 
 /* Password setup for members completing Google sign-in */
 .fan-auth-form input[name="password"],.fan-auth-form input[name="confirmPassword"]{direction:ltr;text-align:left}
+
+/* Back from incomplete Google profile to select a different account */
+.fan-google-back-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:14px 0 4px;padding:13px 16px;border:1px solid #db1e24;border-radius:14px;background:#fff;color:#db1e24;font:700 15px inherit;cursor:pointer}
+.fan-google-back-btn:active{background:#fff4f4}

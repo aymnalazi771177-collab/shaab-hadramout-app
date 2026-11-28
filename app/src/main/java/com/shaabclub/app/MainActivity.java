@@ -151,7 +151,16 @@ public class MainActivity extends Activity {
                         .build();
                     GoogleSignInClient client = GoogleSignIn.getClient(MainActivity.this, options);
                     pendingGoogleCallbackId = callbackId;
-                    startActivityForResult(client.getSignInIntent(), GOOGLE_SIGN_IN_REQUEST);
+                    // Clear the previously selected Google account so the chooser
+                    // is shown again and the member can pick a different Gmail.
+                    client.signOut().addOnCompleteListener(task -> {
+                        try {
+                            startActivityForResult(client.getSignInIntent(), GOOGLE_SIGN_IN_REQUEST);
+                        } catch (Exception error) {
+                            pendingGoogleCallbackId = null;
+                            notifyGoogleResult(callbackId, null, "google_sign_in_start_failed");
+                        }
+                    });
                 } catch (Exception error) {
                     pendingGoogleCallbackId = null;
                     notifyGoogleResult(callbackId, null, "google_sign_in_start_failed");

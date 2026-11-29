@@ -80,6 +80,7 @@ public class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setLoadsImagesAutomatically(true);
         webView.addJavascriptInterface(new NativePushBridge(), "ClubNativePush");
+        webView.addJavascriptInterface(new NativeExternalLinksBridge(), "ClubExternalLinks");
         webView.addJavascriptInterface(new NativeAuthBridge(), "ClubNativeAuth");
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
@@ -228,6 +229,23 @@ public class MainActivity extends Activity {
                     }
                 }
                 applyTopicSubscription(topic, enabled, callbackId);
+            });
+        }
+    }
+
+    private class NativeExternalLinksBridge {
+        @JavascriptInterface
+        public void openExternal(String url) {
+            runOnUiThread(() -> {
+                try {
+                    Uri uri = Uri.parse(url);
+                    String scheme = uri.getScheme();
+                    if (uri.getHost() == null || (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme))) return;
+                    Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                    startActivity(intent);
+                } catch (Exception error) {
+                    android.util.Log.w("ShaabClub", "Unable to open external ad link", error);
+                }
             });
         }
     }

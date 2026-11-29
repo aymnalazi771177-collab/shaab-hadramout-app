@@ -2411,15 +2411,23 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (!slot || Number(ad.active) !== 1 || !ad.image_url || (ad.start_date && ad.start_date > localToday) || (ad.end_date && ad.end_date < localToday)) return;
                 const frame = document.createElement(ad.target_url ? 'a' : 'div');
                 frame.className = 'club-ad-frame';
-                if (ad.target_url) { frame.href = ad.target_url; frame.target = '_blank'; frame.rel = 'noopener noreferrer'; }
+                if (ad.target_url) {
+                    frame.href = ad.target_url;
+                    frame.target = '_blank';
+                    frame.rel = 'noopener noreferrer';
+                    frame.addEventListener('click', event => {
+                        if (window.ClubExternalLinks && typeof window.ClubExternalLinks.openExternal === 'function') {
+                            event.preventDefault();
+                            window.ClubExternalLinks.openExternal(ad.target_url);
+                        }
+                    });
+                }
                 const image = document.createElement('img');
                 image.src = resolveClubMediaUrl(ad.image_url);
-                image.alt = ad.advertiser_name ? 'إعلان ' + ad.advertiser_name : 'إعلان النادي';
+                image.alt = 'إعلان';
                 image.loading = 'lazy'; image.decoding = 'async';
                 image.onerror = () => { slot.hidden = true; slot.replaceChildren(); };
-                const label = document.createElement('span');
-                label.className = 'club-ad-label'; label.textContent = 'إعلان · ' + String(ad.advertiser_name || '');
-                frame.append(image, label); slot.replaceChildren(frame); slot.hidden = false;
+                frame.append(image); slot.replaceChildren(frame); slot.hidden = false;
             });
         } catch (error) { console.warn('Club ads unavailable; ad spaces remain hidden.', error); }
     }

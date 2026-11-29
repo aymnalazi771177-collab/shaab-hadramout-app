@@ -66,3 +66,6 @@
 
 /* Album administration helper text */
 #formFields input[type=file][name=photo_files],#formFields input[type=file][name=cover_file]{width:100%}
+
+/* Ads management: isolated styles, preserving existing dashboard layout */
+.ads-help{margin:12px 0;color:#64748b;font-size:11px;line-height:1.8}.ads-slot-note{display:block;margin-top:5px;color:#929dae;font-size:10px}

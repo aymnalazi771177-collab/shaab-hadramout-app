@@ -2427,12 +2427,21 @@ document.addEventListener('DOMContentLoaded', function() {
                     });
                 }
                 const image = document.createElement('img');
-                image.src = resolveClubMediaUrl(ad.image_url); image.alt = 'إعلان';
-                image.loading = 'lazy'; image.decoding = 'async'; image.fetchPriority = 'low';
-                image.onerror = () => { if (slot.firstElementChild === frame) { slot.hidden = true; slot.replaceChildren(); } };
+                image.alt = 'إعلان';
+                image.loading = 'eager'; image.decoding = 'async'; image.fetchPriority = 'low';
+                image.onerror = () => {
+                    if (slot.firstElementChild === frame) { slot.hidden = true; slot.replaceChildren(); }
+                };
                 frame.append(image);
-                if (image.complete && image.naturalWidth > 0) { slot.replaceChildren(frame); slot.hidden = false; }
-                else image.addEventListener('load', () => { slot.replaceChildren(frame); slot.hidden = false; }, { once: true });
+                // Attach the banner to the visible document before setting src.
+                // A lazy image inside a detached frame never fires its load event.
+                slot.replaceChildren(frame);
+                slot.hidden = false;
+                image.src = resolveClubMediaUrl(ad.image_url);
+                if (image.complete && image.naturalWidth === 0) {
+                    slot.hidden = true;
+                    slot.replaceChildren();
+                }
             }));
         } catch (error) { console.warn('Club ads refresh failed; keeping current banners.', error); }
     }

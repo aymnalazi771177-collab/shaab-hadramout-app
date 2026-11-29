@@ -18,8 +18,15 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v26';
+const CACHE_NAME = 'shaab-hadramout-v27';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
+// Pre-cache Font Awesome and its font files so icons work offline.
+const ICON_ASSETS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-solid-900.woff2',
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-regular-400.woff2',
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-brands-400.woff2'
+];
 const ASSETS = [
   'index.html',
   'css/style.css',
@@ -28,7 +35,14 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(ASSETS);
+    // A CDN failure must not prevent the app shell from installing.
+    await Promise.allSettled(ICON_ASSETS.map(url =>
+      cache.add(new Request(url, { mode: 'cors', credentials: 'omit' }))
+    ));
+  })());
   self.skipWaiting();
 });
 

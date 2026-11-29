@@ -2396,6 +2396,35 @@ document.addEventListener('DOMContentLoaded', function() {
     // =========================================================
     const CLUB_API_BASE = 'https://shaab-hadramout.pages.dev';
 
+    // Optional sponsored banners. Empty or expired slots stay fully collapsed.
+    async function loadClubAds() {
+        const slots = [1, 2, 3].map(number => document.getElementById('clubAdSlot' + number));
+        slots.forEach(slot => { if (slot) { slot.hidden = true; slot.replaceChildren(); } });
+        try {
+            const response = await fetch(CLUB_API_BASE + '/api/ads?refresh=' + Date.now(), { cache: 'no-store' });
+            const data = await response.json();
+            if (!response.ok || data.success === false || !Array.isArray(data.ads)) return;
+            const today = new Date();
+            const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+            data.ads.forEach(ad => {
+                const slot = slots[Number(ad.slot) - 1];
+                if (!slot || Number(ad.active) !== 1 || !ad.image_url || (ad.start_date && ad.start_date > localToday) || (ad.end_date && ad.end_date < localToday)) return;
+                const frame = document.createElement(ad.target_url ? 'a' : 'div');
+                frame.className = 'club-ad-frame';
+                if (ad.target_url) { frame.href = ad.target_url; frame.target = '_blank'; frame.rel = 'noopener noreferrer'; }
+                const image = document.createElement('img');
+                image.src = resolveClubMediaUrl(ad.image_url);
+                image.alt = ad.advertiser_name ? 'إعلان ' + ad.advertiser_name : 'إعلان النادي';
+                image.loading = 'lazy'; image.decoding = 'async';
+                image.onerror = () => { slot.hidden = true; slot.replaceChildren(); };
+                const label = document.createElement('span');
+                label.className = 'club-ad-label'; label.textContent = 'إعلان · ' + String(ad.advertiser_name || '');
+                frame.append(image, label); slot.replaceChildren(frame); slot.hidden = false;
+            });
+        } catch (error) { console.warn('Club ads unavailable; ad spaces remain hidden.', error); }
+    }
+    loadClubAds();
+
     // Real Web Push preferences: keep controls clickable even if setup is temporarily unavailable.
     const PUSH_PREFS_KEY = "shaab_push_preferences_v1";
     const pushMatchToggle = document.getElementById("matchNotifToggle");

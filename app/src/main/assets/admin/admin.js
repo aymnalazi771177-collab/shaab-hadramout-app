@@ -98,6 +98,23 @@ async function compressImageForUpload(file){
   if(canvas){canvas.width=0;canvas.height=0}
  }
 }
+async function compressAdImageForUpload(file){
+ if(!file||!file.type.startsWith("image/")||file.type==="image/gif")return file;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)||typeof createImageBitmap!=="function")return file;
+ let bitmap,canvas;
+ try{
+  bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,1200/bitmap.width),width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
+  canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+  const context=canvas.getContext("2d",{alpha:false});if(!context)return file;
+  context.drawImage(bitmap,0,0,width,height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.82));
+  if(!blob||blob.size>=file.size)return file;
+  const base=(String(file.name||"ad-banner").split(".").slice(0,-1).join(".")||"ad-banner");
+  return new File([blob],base+".webp",{type:"image/webp",lastModified:file.lastModified||Date.now()});
+ }catch(error){console.warn("Ad image optimization skipped; original will be uploaded.",error);return file;}
+ finally{if(bitmap)bitmap.close();if(canvas){canvas.width=0;canvas.height=0}}
+}
 let ffmpegInstance=null,ffmpegLoading=null;
 function loadScriptOnce(src,globalName){
  if(window[globalName])return Promise.resolve(window[globalName]);
@@ -170,6 +187,7 @@ async function compressVideoForUpload(file){
 async function upload(file,scope){
  let optimized=file;
  if(file?.type?.startsWith("video/"))optimized=await compressVideoForUpload(file);
+ else if(scope==="ads")optimized=await compressAdImageForUpload(file);
  else optimized=await compressImageForUpload(file);
  const fd=new FormData();fd.append("images",optimized);fd.append("scope",scope);
  const d=await api("/api/media",{method:"POST",body:fd});

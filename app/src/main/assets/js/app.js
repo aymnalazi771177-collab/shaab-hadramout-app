@@ -3663,7 +3663,8 @@ document.addEventListener('DOMContentLoaded', function() {
             ['/api/archive', d => applyClubArchive(d.media)],
             ['/api/anthems', d => applyClubAnthems(d.anthems)],
             ['/api/carousel', d => applyClubCarousel(d.slides)],
-            ['/api/history', d => loadClubHistory(d)]
+            ['/api/history', d => loadClubHistory(d)],
+            ['/api/legends', d => { CLUB_LEGENDS = Array.isArray(d.legends) ? d.legends : []; renderClubLegends(); }]
         ];
         // Display the last saved real CMS content first, then refresh it online.
         await Promise.allSettled(jobs.map(async job => {

@@ -2399,37 +2399,42 @@ document.addEventListener('DOMContentLoaded', function() {
     // Optional sponsored banners. Empty or expired slots stay fully collapsed.
     async function loadClubAds() {
         const slots = [1, 2, 3].map(number => document.getElementById('clubAdSlot' + number));
-        slots.forEach(slot => { if (slot) { slot.hidden = true; slot.replaceChildren(); } });
         try {
             const response = await fetch(CLUB_API_BASE + '/api/ads?refresh=' + Date.now(), { cache: 'no-store' });
             const data = await response.json();
             if (!response.ok || data.success === false || !Array.isArray(data.ads)) return;
             const today = new Date();
             const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+            const activeAds = new Map();
             data.ads.forEach(ad => {
-                const slot = slots[Number(ad.slot) - 1];
-                if (!slot || Number(ad.active) !== 1 || !ad.image_url || (ad.start_date && ad.start_date > localToday) || (ad.end_date && ad.end_date < localToday)) return;
+                const n = Number(ad.slot);
+                if (n < 1 || n > 3 || Number(ad.active) !== 1 || !ad.image_url ||
+                    (ad.start_date && ad.start_date > localToday) || (ad.end_date && ad.end_date < localToday)) return;
+                activeAds.set(n, ad);
+            });
+            await Promise.all(slots.map(async (slot, index) => {
+                if (!slot) return;
+                const ad = activeAds.get(index + 1);
+                if (!ad) { slot.hidden = true; slot.replaceChildren(); return; }
                 const frame = document.createElement(ad.target_url ? 'a' : 'div');
                 frame.className = 'club-ad-frame';
                 if (ad.target_url) {
-                    frame.href = ad.target_url;
-                    frame.target = '_blank';
-                    frame.rel = 'noopener noreferrer';
+                    frame.href = ad.target_url; frame.target = '_blank'; frame.rel = 'noopener noreferrer';
                     frame.addEventListener('click', event => {
                         if (window.ClubExternalLinks && typeof window.ClubExternalLinks.openExternal === 'function') {
-                            event.preventDefault();
-                            window.ClubExternalLinks.openExternal(ad.target_url);
+                            event.preventDefault(); window.ClubExternalLinks.openExternal(ad.target_url);
                         }
                     });
                 }
                 const image = document.createElement('img');
-                image.src = resolveClubMediaUrl(ad.image_url);
-                image.alt = 'إعلان';
-                image.loading = 'lazy'; image.decoding = 'async';
-                image.onerror = () => { slot.hidden = true; slot.replaceChildren(); };
-                frame.append(image); slot.replaceChildren(frame); slot.hidden = false;
-            });
-        } catch (error) { console.warn('Club ads unavailable; ad spaces remain hidden.', error); }
+                image.src = resolveClubMediaUrl(ad.image_url); image.alt = 'إعلان';
+                image.loading = 'lazy'; image.decoding = 'async'; image.fetchPriority = 'low';
+                image.onerror = () => { if (slot.firstElementChild === frame) { slot.hidden = true; slot.replaceChildren(); } };
+                frame.append(image);
+                if (image.complete && image.naturalWidth > 0) { slot.replaceChildren(frame); slot.hidden = false; }
+                else image.addEventListener('load', () => { slot.replaceChildren(frame); slot.hidden = false; }, { once: true });
+            }));
+        } catch (error) { console.warn('Club ads refresh failed; keeping current banners.', error); }
     }
     loadClubAds();
 
@@ -3776,7 +3781,7 @@ document.addEventListener('DOMContentLoaded', function() {
             indicator.style.transform = 'translate(-50%, 10px)';
             setState('refreshing', 'جارٍ تحديث بيانات النادي...', 'fa-spinner fa-spin');
             try {
-                await Promise.allSettled([loadAllClubContent(), loadClubReels(), refreshAllSportsNews()]);
+                await Promise.allSettled([loadAllClubContent(), loadClubReels(), refreshAllSportsNews(), loadClubAds()]);
                 setState('done', 'تم تحديث البيانات', 'fa-check');
             } finally {
                 refreshing = false;

@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v31';
+const CACHE_NAME = 'shaab-hadramout-v32';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [

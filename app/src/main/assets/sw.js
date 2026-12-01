@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v32';
+const CACHE_NAME = 'shaab-hadramout-v33';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -96,18 +96,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // App shell: prefer the saved copy, while updating it when a connection exists.
+  // App shell: serve the saved copy immediately, then refresh it in the background.
+  // Store versioned script/style requests under their stable path so query strings
+  // such as ?v=... do not bypass the pre-cached copy on slow mobile networks.
   if (new URL(request.url).origin === self.location.origin) {
-    const refreshShell = caches.open(CACHE_NAME).then((cache) =>
+    const url = new URL(request.url);
+    const cacheKey = new Request(url.origin + url.pathname, { method: 'GET' });
+    const cachePromise = caches.open(CACHE_NAME);
+    const refreshShell = cachePromise.then((cache) =>
       fetch(request).then((response) => {
-        if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
+        if (response && response.ok) cache.put(cacheKey, response.clone()).catch(() => {});
         return response;
       }).catch(() => null)
     );
     event.waitUntil(refreshShell.then(() => undefined));
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
+      const cache = await cachePromise;
+      const cached = await cache.match(cacheKey);
       if (cached) return cached;
       return (await refreshShell) || new Response('غير متصل بالإنترنت', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     })());

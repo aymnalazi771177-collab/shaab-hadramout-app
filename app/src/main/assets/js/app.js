@@ -2211,6 +2211,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // 7. SLIDER FUNCTIONALITY
     // ============================================
     let currentSlide = 0;
+    let slideInterval = null;
     let sliderSwipeStart = null;
     let sliderSwipeHandledUntil = 0;
     const sliderWrapper = document.getElementById('sliderWrapper');
@@ -2228,6 +2229,13 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     function nextSlide() { goToSlide(currentSlide + 1); }
     function prevSlide() { goToSlide(currentSlide - 1); }
+    function stopAutoSlide() {
+        if (slideInterval) { clearInterval(slideInterval); slideInterval = null; }
+    }
+    function startAutoSlide() {
+        stopAutoSlide();
+        if (getSlides().length > 1) slideInterval = setInterval(nextSlide, 4500);
+    }
     sliderWrapper?.addEventListener('click', event => {
         if (Date.now() < sliderSwipeHandledUntil) { event.preventDefault(); return; }
         const slide = event.target.closest('.slide[data-cms-slide]');
@@ -2236,7 +2244,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (item) window.openCarouselArticle?.(item);
     });
 
-    // Touch swipe only. Keep the original slider dimensions and original fade appearance.
+    // Touch swipe only; retain the original automatic rotation and original dimensions.
     const sliderContainer = document.getElementById('newsSlider');
     sliderContainer?.addEventListener('pointerdown', event => {
         if (event.pointerType === 'mouse') return;
@@ -2250,10 +2258,12 @@ document.addEventListener('DOMContentLoaded', function() {
         if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
             deltaX < 0 ? nextSlide() : prevSlide();
             sliderSwipeHandledUntil = Date.now() + 450;
+            startAutoSlide();
         }
     });
     sliderContainer?.addEventListener('pointercancel', () => { sliderSwipeStart = null; });
     goToSlide(0);
+    startAutoSlide();
 
     // ============================================
     // 8. SIDE MENU & NOTIFICATIONS DRAWER
@@ -3486,6 +3496,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const section = wrapper.closest('.slider-section');
         if (section) section.hidden = !slides.length;
         goToSlide(0);
+        startAutoSlide();
     }
     window.openCarouselArticle = function(item) {
         if (!item) return;

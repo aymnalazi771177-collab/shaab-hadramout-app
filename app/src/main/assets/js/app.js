@@ -3238,6 +3238,18 @@ document.addEventListener('DOMContentLoaded', function() {
             '<div class="news-card-content"><span class="slide-category" style="margin-bottom:4px;font-size:9.5px;padding:2px 8px;">' + clubEscape(n.cat) + '</span><h4>' + clubEscape(n.title) + '</h4><div class="news-date"><span>' + clubEscape(n.date) + '</span> <i class="far fa-clock"></i></div></div></div>'
         ).join('') : '<div class="empty-state">لا توجد أخبار محفوظة على هذا الجهاز حتى الآن.</div>';
     }
+    function getSportsOtherSourceLabel(item) {
+        const labels = {
+            basketball: 'كرة السلة',
+            volleyball: 'كرة الطائرة',
+            handball: 'كرة اليد',
+            tennis: 'التنس',
+            taekwondo: 'التايكواندو',
+            athletics: 'ألعاب القوى',
+            otherSports: 'ألعاب أخرى'
+        };
+        return labels[item?.managedKey] || 'رياضات أخرى';
+    }
     function renderSportsOtherHome() {
         const wrap = document.getElementById('sportsOtherHomeGrid');
         if (!wrap) return;
@@ -3247,6 +3259,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 '<div class="sports-other-home-image">' +
                     (item.img ? '<img src="' + clubEscape(item.img) + '" alt="' + clubEscape(item.title) + '" loading="lazy" decoding="async">' : '<span class="sports-other-image-placeholder"><i class="fas fa-medal"></i></span>') +
                 '</div>' +
+                '<div class="sports-source-badge">' + clubEscape(getSportsOtherSourceLabel(item)) + '</div>' +
                 '<h4>' + clubEscape(item.title) + '</h4>' +
             '</article>'
         ).join('') : '<div class="empty-state sports-other-empty">لا توجد منشورات رياضية حتى الآن.</div>';
@@ -3262,7 +3275,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <img src="${clubEscape(item.img || '')}" alt="${clubEscape(item.title)}" loading="lazy" decoding="async">
                 </div>
                 <div class="news-card-content">
-                    <span class="slide-category" style="margin-bottom:4px; font-size:9.5px; padding:2px 8px;">${clubEscape(item.cat)}</span>
+                    <span class="sports-source-badge">${clubEscape(getSportsOtherSourceLabel(item))}</span>
                     <h4>${clubEscape(item.title)}</h4>
                     <div class="news-date"><i class="far fa-clock"></i><span>${clubEscape(item.date)}</span></div>
                 </div>

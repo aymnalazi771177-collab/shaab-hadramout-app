@@ -1246,7 +1246,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // --- 3. News Article Modal ---
     window.openArticleModal = function(newsId) {
-        const article = NEWS_ALL.find(n => n.id === newsId) || NEWS_ALL[0];
+        const article = NEWS_ALL.find(n => n.id === newsId) || SPORTS_NEWS.find(n => n.id === newsId) || NEWS_ALL[0];
         if (!article) return;
         if (article.managedKey) {
             const openers = {
@@ -3179,10 +3179,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const SPORTS_NEWS_SECTION_KEYS = ['basketball', 'volleyball', 'handball', 'tennis', 'taekwondo', 'athletics', 'otherSports'];
     let SPORTS_NEWS = [];
     function refreshCombinedNews() {
-        NEWS_ALL = [...NEWS_ALL.filter(item => !item.managedKey), ...SPORTS_NEWS]
+        // Club news stays separate; sports posts are collected only in the Sports Other section.
+        NEWS_ALL = NEWS_ALL.filter(item => !item.managedKey)
             .sort((a, b) => (b.sortTime || 0) - (a.sortTime || 0));
+        SPORTS_NEWS.sort((a, b) => (b.sortTime || 0) - (a.sortTime || 0));
         renderAllNews(document.getElementById('newsSearchInput')?.value || '');
         refreshHomeNews();
+        renderSportsOtherHome();
+        renderSportsOtherPage();
     }
     function refreshSportsNewsFromSnapshots() {
         const merged = [];
@@ -3233,6 +3237,35 @@ document.addEventListener('DOMContentLoaded', function() {
             '<div class="news-card-image"><img src="' + clubEscape(n.img) + '" alt="' + clubEscape(n.title) + '" loading="eager" fetchpriority="high" decoding="sync"></div>' +
             '<div class="news-card-content"><span class="slide-category" style="margin-bottom:4px;font-size:9.5px;padding:2px 8px;">' + clubEscape(n.cat) + '</span><h4>' + clubEscape(n.title) + '</h4><div class="news-date"><span>' + clubEscape(n.date) + '</span> <i class="far fa-clock"></i></div></div></div>'
         ).join('') : '<div class="empty-state">لا توجد أخبار محفوظة على هذا الجهاز حتى الآن.</div>';
+    }
+    function renderSportsOtherHome() {
+        const wrap = document.getElementById('sportsOtherHomeGrid');
+        if (!wrap) return;
+        const latest = SPORTS_NEWS.slice(0, 2);
+        wrap.innerHTML = latest.length ? latest.map(item =>
+            '<article class="sports-other-home-card" role="button" tabindex="0" onclick="openArticleModal(' + item.id + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openArticleModal(' + item.id + ')}">' +
+                '<div class="sports-other-home-image">' +
+                    (item.img ? '<img src="' + clubEscape(item.img) + '" alt="' + clubEscape(item.title) + '" loading="lazy" decoding="async">' : '<span class="sports-other-image-placeholder"><i class="fas fa-medal"></i></span>') +
+                '</div>' +
+                '<h4>' + clubEscape(item.title) + '</h4>' +
+            '</article>'
+        ).join('') : '<div class="empty-state sports-other-empty">لا توجد منشورات رياضية حتى الآن.</div>';
+    }
+    function renderSportsOtherPage() {
+        const wrap = document.getElementById('sportsOtherAllContainer');
+        if (!wrap) return;
+        wrap.innerHTML = SPORTS_NEWS.length ? SPORTS_NEWS.map(item =>
+            '<article class="news-card sports-other-list-card" onclick="openArticleModal(' + item.id + ')">' +
+                '<div class="news-card-image">' +
+                    (item.img ? '<img src="' + clubEscape(item.img) + '" alt="' + clubEscape(item.title) + '" loading="lazy" decoding="async">' : '<div class="sports-other-list-placeholder"><i class="fas fa-medal"></i></div>') +
+                '</div>' +
+                '<div class="news-card-content">' +
+                    '<span class="slide-category" style="margin-bottom:4px;font-size:9.5px;padding:2px 8px;">' + clubEscape(item.cat) + '</span>' +
+                    '<h4>' + clubEscape(item.title) + '</h4>' +
+                    '<div class="news-date"><span>' + clubEscape(item.date) + '</span> <i class="far fa-clock"></i></div>' +
+                '</div>' +
+            '</article>'
+        ).join('') : '<div class="empty-state">لا توجد منشورات في الأقسام الرياضية السبعة حتى الآن.</div>';
     }
     function applyClubNews(rows) {
         if (!Array.isArray(rows)) rows = [];

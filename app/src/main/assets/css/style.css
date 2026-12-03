@@ -2526,3 +2526,21 @@ body.dark-mode .fan-prediction-gate-choice{background:rgba(219,30,36,.1);border-
 .club-ad-frame{position:relative;display:block;width:100%;overflow:hidden;border-radius:16px;background:var(--card-bg,#fff);box-shadow:var(--shadow-soft);text-decoration:none;color:inherit;}
 .club-ad-frame img{display:block;width:100%;height:auto;max-height:none;min-height:0;object-fit:contain;}
 .club-ad-label{position:absolute;right:10px;top:10px;padding:5px 10px;border-radius:20px;background:rgba(20,24,32,.72);color:#fff;font-size:11px;font-weight:700;}
+
+
+/* Sports Other: two latest posts side by side on the home page. */
+.sports-other-home-section{margin:18px 0 8px}
+.sports-other-section-header{margin:0 14px;border-radius:14px}
+.sports-other-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;padding:12px 14px 0}
+.sports-other-home-card{min-width:0;overflow:hidden;border:1px solid var(--border-color);border-radius:15px;background:var(--card-bg);box-shadow:var(--shadow-soft);cursor:pointer;text-align:right}
+.sports-other-home-card:active{transform:scale(.98)}
+.sports-other-home-image{display:block;width:100%;aspect-ratio:4/3;overflow:hidden;background:var(--bg-page)}
+.sports-other-home-image img{display:block;width:100%;height:100%;object-fit:cover}
+.sports-other-image-placeholder,.sports-other-list-placeholder{display:grid;width:100%;height:100%;place-items:center;color:var(--primary-red);background:rgba(219,30,36,.07);font-size:26px}
+.sports-other-home-card h4{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:46px;margin:0;padding:9px 10px 11px;color:var(--text-dark);font-size:11.5px;font-weight:800;line-height:1.65}
+.sports-other-empty{grid-column:1/-1}
+.sports-other-page-list{display:flex;flex-direction:column;gap:12px;padding:4px 14px 20px}
+.sports-other-list-card .news-card-image{height:100px;min-height:100px}
+.sports-other-list-card .news-card-image img{width:100%;height:100%;object-fit:cover}
+.sports-other-list-placeholder{font-size:23px}
+@media(max-width:350px){.sports-other-home-grid{gap:8px;padding-inline:10px}.sports-other-home-card h4{font-size:10.5px;padding-inline:7px}}

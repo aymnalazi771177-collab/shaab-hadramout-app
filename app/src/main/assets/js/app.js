@@ -2211,11 +2211,10 @@ document.addEventListener('DOMContentLoaded', function() {
     // 7. SLIDER FUNCTIONALITY
     // ============================================
     let currentSlide = 0;
-    let slideInterval;
+    let sliderSwipeStart = null;
+    let sliderSwipeHandledUntil = 0;
     const sliderWrapper = document.getElementById('sliderWrapper');
     const sliderDots = document.getElementById('sliderDots');
-    const prevBtn = document.getElementById('sliderPrev');
-    const nextBtn = document.getElementById('sliderNext');
     const getSlides = () => Array.from(sliderWrapper?.querySelectorAll('.slide') || []);
     const getDots = () => Array.from(sliderDots?.querySelectorAll('.dot') || []);
 
@@ -2223,41 +2222,42 @@ document.addEventListener('DOMContentLoaded', function() {
         const slides = getSlides();
         if (!slides.length) return;
         index = (index + slides.length) % slides.length;
-        slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+        slides.forEach((slide, i) => {
+            slide.classList.toggle('active', i === index);
+            slide.style.transform = 'translate3d(' + ((i - index) * 100) + '%,0,0)';
+            slide.setAttribute('aria-hidden', i === index ? 'false' : 'true');
+        });
         getDots().forEach((dot, i) => dot.classList.toggle('active', i === index));
         currentSlide = index;
     }
     function nextSlide() { goToSlide(currentSlide + 1); }
     function prevSlide() { goToSlide(currentSlide - 1); }
-    function startAutoSlide() {
-        stopAutoSlide();
-        if (getSlides().length > 1) slideInterval = setInterval(nextSlide, 4500);
-    }
-    function stopAutoSlide() {
-        if (slideInterval) { clearInterval(slideInterval); slideInterval = null; }
-    }
-    nextBtn?.addEventListener('click', () => { nextSlide(); startAutoSlide(); });
-    prevBtn?.addEventListener('click', () => { prevSlide(); startAutoSlide(); });
-    sliderDots?.addEventListener('click', event => {
-        const dot = event.target.closest('.dot');
-        if (!dot) return;
-        goToSlide(Number(dot.dataset.slideIndex));
-        startAutoSlide();
-    });
     sliderWrapper?.addEventListener('click', event => {
+        if (Date.now() < sliderSwipeHandledUntil) { event.preventDefault(); return; }
         const slide = event.target.closest('.slide[data-cms-slide]');
         if (!slide) return;
         const item = (window.__clubCarouselItems || []).find(row => String(row.id) === String(slide.dataset.cmsSlide));
         if (item) window.openCarouselArticle?.(item);
     });
+
+    // Finger-only horizontal navigation; vertical gestures remain available for page scrolling.
     const sliderContainer = document.getElementById('newsSlider');
-    let touchStartX = 0;
-    sliderContainer?.addEventListener('touchstart', event => { touchStartX = event.changedTouches[0]?.clientX || 0; }, {passive:true});
-    sliderContainer?.addEventListener('touchend', event => {
-        const delta = (event.changedTouches[0]?.clientX || 0) - touchStartX;
-        if (Math.abs(delta) > 45) { delta < 0 ? nextSlide() : prevSlide(); startAutoSlide(); }
-    }, {passive:true});
-    startAutoSlide();
+    sliderContainer?.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        sliderSwipeStart = { x:event.clientX, y:event.clientY, pointerId:event.pointerId };
+    });
+    sliderContainer?.addEventListener('pointerup', event => {
+        if (!sliderSwipeStart || sliderSwipeStart.pointerId !== event.pointerId) return;
+        const deltaX = event.clientX - sliderSwipeStart.x;
+        const deltaY = event.clientY - sliderSwipeStart.y;
+        sliderSwipeStart = null;
+        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
+            deltaX < 0 ? nextSlide() : prevSlide();
+            sliderSwipeHandledUntil = Date.now() + 450;
+        }
+    });
+    sliderContainer?.addEventListener('pointercancel', () => { sliderSwipeStart = null; });
+    goToSlide(0);
 
     // ============================================
     // 8. SIDE MENU & NOTIFICATIONS DRAWER
@@ -3477,7 +3477,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function applyClubCarousel(rows) {
         const wrapper = document.getElementById('sliderWrapper');
         if (!wrapper) return;
-        const slides = (Array.isArray(rows) ? rows : []).filter(item => item.image_url).slice(0, 3);
+        const slides = (Array.isArray(rows) ? rows : []).filter(item => item.image_url);
         window.__clubCarouselItems = slides;
         wrapper.innerHTML = slides.map((item,index) =>
             '<div class="slide ' + (index === 0 ? 'active' : '') + '" data-cms-slide="' + clubEscape(item.id) + '" role="button" tabindex="0" aria-label="فتح خبر: ' + clubEscape(item.title || 'أخبار النادي') + '">' +
@@ -3489,8 +3489,7 @@ document.addEventListener('DOMContentLoaded', function() {
         currentSlide = 0;
         const section = wrapper.closest('.slider-section');
         if (section) section.hidden = !slides.length;
-        stopAutoSlide();
-        startAutoSlide();
+        goToSlide(0);
     }
     window.openCarouselArticle = function(item) {
         if (!item) return;

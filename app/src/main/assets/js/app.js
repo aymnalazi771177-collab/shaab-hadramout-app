@@ -3254,18 +3254,20 @@ document.addEventListener('DOMContentLoaded', function() {
     function renderSportsOtherPage() {
         const wrap = document.getElementById('sportsOtherAllContainer');
         if (!wrap) return;
-        wrap.innerHTML = SPORTS_NEWS.length ? SPORTS_NEWS.map(item =>
-            '<article class="news-card sports-other-list-card" onclick="openArticleModal(' + item.id + ')">' +
-                '<div class="news-card-image">' +
-                    (item.img ? '<img src="' + clubEscape(item.img) + '" alt="' + clubEscape(item.title) + '" loading="lazy" decoding="async">' : '<div class="sports-other-list-placeholder"><i class="fas fa-medal"></i></div>') +
-                '</div>' +
-                '<div class="news-card-content">' +
-                    '<span class="slide-category" style="margin-bottom:4px;font-size:9.5px;padding:2px 8px;">' + clubEscape(item.cat) + '</span>' +
-                    '<h4>' + clubEscape(item.title) + '</h4>' +
-                    '<div class="news-date"><span>' + clubEscape(item.date) + '</span> <i class="far fa-clock"></i></div>' +
-                '</div>' +
-            '</article>'
-        ).join('') : '<div class="empty-state">لا توجد منشورات في الأقسام الرياضية السبعة حتى الآن.</div>';
+
+        // Use the exact same card structure and ordering as the main news list.
+        wrap.innerHTML = SPORTS_NEWS.length ? SPORTS_NEWS.map(item => `
+            <div class="news-card" onclick="openArticleModal(${item.id})">
+                <div class="news-card-image">
+                    <img src="${clubEscape(item.img || '')}" alt="${clubEscape(item.title)}" loading="lazy" decoding="async">
+                </div>
+                <div class="news-card-content">
+                    <span class="slide-category" style="margin-bottom:4px; font-size:9.5px; padding:2px 8px;">${clubEscape(item.cat)}</span>
+                    <h4>${clubEscape(item.title)}</h4>
+                    <div class="news-date"><i class="far fa-clock"></i><span>${clubEscape(item.date)}</span></div>
+                </div>
+            </div>
+        `).join('') : '<div class="empty-state">لا توجد منشورات في الأقسام الرياضية السبعة حتى الآن.</div>';
     }
     function applyClubNews(rows) {
         if (!Array.isArray(rows)) rows = [];

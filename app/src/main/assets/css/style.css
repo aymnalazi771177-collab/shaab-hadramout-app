@@ -284,7 +284,16 @@ body {
 }
 .slider-container img { -webkit-user-drag: none; user-select: none; }
 
-.slider-wrapper { position: relative; width: 100%; height: 225px; }
+.slider-wrapper { position: relative; width: 100%; height: 210px; }
+
+/* No previous/next controls inside the home carousel; finger swipe only. */
+#newsSlider button,
+#newsSlider .slider-arrow,
+#newsSlider [class*="arrow"],
+#newsSlider [class*="prev"],
+#newsSlider [class*="next"] {
+    display: none !important;
+}
 
 .slide {
     position: absolute; top: 0; left: 0; width: 100%; height: 100%;

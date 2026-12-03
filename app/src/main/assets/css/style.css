@@ -280,7 +280,9 @@ body {
     border: 3px solid #FFFFFF;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
     background: #0A0A0C;
+    touch-action: pan-y;
 }
+.slider-container img { -webkit-user-drag: none; user-select: none; }
 
 .slider-wrapper { position: relative; width: 100%; height: 225px; }
 

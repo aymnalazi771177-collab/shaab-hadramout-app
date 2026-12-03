@@ -2222,11 +2222,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const slides = getSlides();
         if (!slides.length) return;
         index = (index + slides.length) % slides.length;
-        slides.forEach((slide, i) => {
-            slide.classList.toggle('active', i === index);
-            slide.style.transform = 'translate3d(' + ((i - index) * 100) + '%,0,0)';
-            slide.setAttribute('aria-hidden', i === index ? 'false' : 'true');
-        });
+        slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
         getDots().forEach((dot, i) => dot.classList.toggle('active', i === index));
         currentSlide = index;
     }
@@ -2240,10 +2236,10 @@ document.addEventListener('DOMContentLoaded', function() {
         if (item) window.openCarouselArticle?.(item);
     });
 
-    // Finger-only horizontal navigation; vertical gestures remain available for page scrolling.
+    // Touch swipe only. Keep the original slider dimensions and original fade appearance.
     const sliderContainer = document.getElementById('newsSlider');
     sliderContainer?.addEventListener('pointerdown', event => {
-        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        if (event.pointerType === 'mouse') return;
         sliderSwipeStart = { x:event.clientX, y:event.clientY, pointerId:event.pointerId };
     });
     sliderContainer?.addEventListener('pointerup', event => {
@@ -3485,7 +3481,7 @@ document.addEventListener('DOMContentLoaded', function() {
             '<div class="slide-overlay"><span class="slide-category">أخبار النادي</span><h3>' + clubEscape(item.title || '') + '</h3></div></div>'
         ).join('');
         const dots = document.getElementById('sliderDots');
-        if (dots) dots.innerHTML = slides.map((item,index) => '<button type="button" class="dot ' + (index === 0 ? 'active' : '') + '" data-slide-index="' + index + '" aria-label="الانتقال إلى الخبر ' + (index + 1) + '"></button>').join('');
+        if (dots) dots.innerHTML = slides.map((item,index) => '<span class="dot ' + (index === 0 ? 'active' : '') + '" aria-hidden="true"></span>').join('');
         currentSlide = 0;
         const section = wrapper.closest('.slider-section');
         if (section) section.hidden = !slides.length;

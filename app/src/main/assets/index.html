@@ -251,6 +251,25 @@
                 </div>
             </section>
 
+
+
+            <!-- Sports other section: latest posts from the seven managed sports sections -->
+            <section class="sports-other-home-section">
+                <div class="news-section-header sports-other-section-header">
+                    <div class="news-header-right">
+                        <i class="fas fa-medal"></i>
+                        <span>الرياضات الأخرى</span>
+                    </div>
+                    <button class="view-all-btn" data-navigate="sportsOtherPage">
+                        <span>عرض الكل</span>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </div>
+                <div class="sports-other-home-grid" id="sportsOtherHomeGrid">
+                    <div class="empty-state">جارٍ تحميل المنشورات الرياضية...</div>
+                </div>
+            </section>
+
             <div id="clubAdSlot3" class="club-ad-slot" hidden></div>
 
             <!-- Club quick sections: store, live stream and archive -->
@@ -579,6 +598,20 @@
                 </div>
                 <div class="news-list-all" id="newsAllContainer">
                     <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- صفحة تجميع منشورات الأقسام الرياضية السبعة -->
+        <section class="app-page sub-page" id="sportsOtherPage">
+            <div class="sub-page-header">
+                <button class="back-btn" data-back><i class="fas fa-arrow-right"></i></button>
+                <h2>الرياضات الأخرى</h2>
+                <div class="header-action-icon"><i class="fas fa-medal"></i></div>
+            </div>
+            <div class="page-scroll-content">
+                <div class="sports-other-page-list" id="sportsOtherAllContainer">
+                    <div class="managed-loading">جارٍ تحميل المنشورات الرياضية...</div>
                 </div>
             </div>
         </section>

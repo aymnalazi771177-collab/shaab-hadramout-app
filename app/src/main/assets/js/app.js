@@ -2247,21 +2247,24 @@ document.addEventListener('DOMContentLoaded', function() {
     // Touch swipe only; retain the original automatic rotation and original dimensions.
     const sliderContainer = document.getElementById('newsSlider');
     sliderContainer?.addEventListener('pointerdown', event => {
-        if (event.pointerType === 'mouse') return;
+        if (event.pointerType === 'mouse' || event.isPrimary === false) return;
         sliderSwipeStart = { x:event.clientX, y:event.clientY, pointerId:event.pointerId };
+        try { sliderContainer.setPointerCapture(event.pointerId); } catch (_) {}
     });
     sliderContainer?.addEventListener('pointerup', event => {
         if (!sliderSwipeStart || sliderSwipeStart.pointerId !== event.pointerId) return;
         const deltaX = event.clientX - sliderSwipeStart.x;
         const deltaY = event.clientY - sliderSwipeStart.y;
         sliderSwipeStart = null;
-        if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
+        if (Math.abs(deltaX) > 30 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) {
             deltaX < 0 ? nextSlide() : prevSlide();
             sliderSwipeHandledUntil = Date.now() + 450;
             startAutoSlide();
         }
+        try { if (sliderContainer.hasPointerCapture(event.pointerId)) sliderContainer.releasePointerCapture(event.pointerId); } catch (_) {}
     });
     sliderContainer?.addEventListener('pointercancel', () => { sliderSwipeStart = null; });
+    sliderContainer?.addEventListener('lostpointercapture', () => { sliderSwipeStart = null; });
     goToSlide(0);
     startAutoSlide();
 

@@ -436,13 +436,21 @@ body {
 }
 .match-date i, .match-time i { color: var(--primary-red); font-size: 12px; }
 
-/* ========== MENU GRID (EXACT 4x2 NEUMORPHIC CARDS) ========== */
+/* ========== MENU GRID (BALANCED 3x2 HOME CARDS) ========== */
 .menu-grid-section { padding: 0 14px 16px; }
 
 .menu-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+}
+
+.menu-grid .menu-item {
+    min-width: 0;
+    min-height: 104px;
+    justify-content: center;
+    padding: 13px 5px 12px;
 }
 
 .menu-item {

@@ -509,11 +509,17 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     let currentAppPage = document.querySelector(".page.active")?.id || "homePage";
+    // Preserve the Home feed position while visitors open any section and return.
+    let savedHomeScrollTop = 0;
     try { history.replaceState({ appPage: currentAppPage }, "", location.href); } catch (e) {}
 
-    function navigateToPage(pageId, fromBrowserBack = false) {
+    function navigateToPage(pageId, fromBrowserBack = false, restoreHomeScroll = false) {
         const targetPage = document.getElementById(pageId);
         if (!targetPage) return;
+        const currentPageElement = document.getElementById(currentAppPage);
+        if (currentAppPage === "homePage" && pageId !== "homePage" && currentPageElement) {
+            savedHomeScrollTop = currentPageElement.scrollTop;
+        }
         if (!fromBrowserBack && pageId !== currentAppPage) {
             try { history.pushState({ appPage: pageId }, "", location.href); } catch (e) {}
         }
@@ -521,7 +527,12 @@ document.addEventListener('DOMContentLoaded', function() {
         allPages.forEach(p => p.classList.remove('active'));
 
         targetPage.classList.add('active');
-        targetPage.scrollTop = 0;
+        if (pageId === "homePage") {
+            targetPage.scrollTop = restoreHomeScroll ? savedHomeScrollTop : 0;
+            if (!restoreHomeScroll) savedHomeScrollTop = 0;
+        } else {
+            targetPage.scrollTop = 0;
+        }
         if (pageId === "fansPage") renderFansPage();
         if (pageId === "livePage") loadLiveStreamPage();
         else stopLivePlayback();
@@ -558,7 +569,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const storyViewer = document.getElementById("storyViewerModal");
         if (storyViewer?.classList.contains("active")) {
             closeStoryViewer();
-            navigateToPage("homePage", true);
+            navigateToPage("homePage", true, true);
             return;
         }
         const galleryViewer = document.getElementById("newsGalleryLightbox");
@@ -580,7 +591,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // Android/browser Back from any section returns directly to Home.
         // Do not restore the previously visited section from the hamburger menu history.
         if (currentAppPage !== "homePage") {
-            navigateToPage("homePage", true);
+            navigateToPage("homePage", true, true);
         }
         // Keep a Home entry on the history stack so Back from Home does not
         // navigate out to a stale section or an external page.
@@ -592,7 +603,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const storyViewer = document.getElementById("storyViewerModal");
         if (storyViewer?.classList.contains("active")) {
             closeStoryViewer();
-            navigateToPage("homePage", true);
+            navigateToPage("homePage", true, true);
             return true;
         }
 
@@ -628,7 +639,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const activePageId = visiblePage?.id || currentAppPage;
         if (activePageId === "fansPage" && cancelIncompleteFanProfile()) return true;
         if (activePageId && activePageId !== "homePage") {
-            navigateToPage("homePage", true);
+            navigateToPage("homePage", true, true);
             return true;
         }
 
@@ -668,7 +679,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             if (document.getElementById('fansPage')?.classList.contains('active') && cancelIncompleteFanProfile()) return;
-            navigateToPage('homePage');
+            navigateToPage('homePage', false, true);
         });
     });
 
@@ -885,7 +896,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const modal = document.getElementById('storyViewerModal');
         if (!modal?.classList.contains('active')) return false;
         closeStoryViewer();
-        navigateToPage('homePage', true);
+        navigateToPage('homePage', true, true);
         return true;
     };
 

@@ -3811,6 +3811,28 @@ document.addEventListener('DOMContentLoaded', function() {
         };
         const getActivePage = () => document.querySelector('.app-page.active');
 
+        // Move the complete active screen with the finger, not just the refresh badge.
+        // Adjusting top/bottom preserves the existing sub-page slide animation transform.
+        const movePageWithFinger = distance => {
+            if (!activePage) return;
+            const offset = Math.min(58, Math.max(0, distance * 0.58));
+            activePage.style.transition = 'none';
+            activePage.style.top = offset + 'px';
+            activePage.style.bottom = -offset + 'px';
+        };
+        const restorePagePosition = () => {
+            if (!activePage) return;
+            const page = activePage;
+            page.style.transition = 'top .28s cubic-bezier(.2,.8,.2,1), bottom .28s cubic-bezier(.2,.8,.2,1)';
+            page.style.top = '0px';
+            page.style.bottom = '0px';
+            window.setTimeout(() => {
+                page.style.transition = '';
+                page.style.top = '';
+                page.style.bottom = '';
+            }, 320);
+        };
+
         document.addEventListener('touchstart', event => {
             if (refreshing || event.touches.length !== 1) return;
             // Never treat gestures inside a reader/modal as app-level pull-to-refresh.
@@ -3827,9 +3849,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
         document.addEventListener('touchmove', event => {
             if (!pulling || refreshing || !event.touches.length) return;
-            if (getActivePage() !== activePage) { pulling = false; hideIndicator(); return; }
+            if (getActivePage() !== activePage) {
+                pulling = false;
+                restorePagePosition();
+                activePage = null;
+                hideIndicator();
+                return;
+            }
             currentDistance = Math.max(0, event.touches[0].clientY - startY);
-            if (currentDistance <= 0) { hideIndicator(); return; }
+            if (currentDistance <= 0) {
+                movePageWithFinger(0);
+                hideIndicator();
+                return;
+            }
+            movePageWithFinger(currentDistance);
             const progress = Math.min(currentDistance, threshold);
             const offset = Math.max(-8, -58 + progress * 0.62);
             indicator.style.transform = 'translate(-50%, ' + offset + 'px)';
@@ -3841,9 +3874,15 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!pulling || refreshing) return;
             const shouldRefresh = currentDistance >= threshold && activePage === getActivePage();
             pulling = false;
-            if (!shouldRefresh) { hideIndicator(); activePage = null; return; }
+            if (!shouldRefresh) {
+                restorePagePosition();
+                hideIndicator();
+                activePage = null;
+                return;
+            }
 
             refreshing = true;
+            movePageWithFinger(threshold * 0.72);
             indicator.style.transform = 'translate(-50%, 10px)';
             setState('refreshing', 'جارٍ تحديث بيانات النادي...', 'fa-spinner fa-spin');
             try {
@@ -3851,6 +3890,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 setState('done', 'تم تحديث البيانات', 'fa-check');
             } finally {
                 refreshing = false;
+                restorePagePosition();
                 activePage = null;
                 setTimeout(hideIndicator, 900);
             }
@@ -3860,6 +3900,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.addEventListener('touchcancel', () => {
             pulling = false;
             currentDistance = 0;
+            restorePagePosition();
             activePage = null;
             if (!refreshing) hideIndicator();
         }, {passive:true});

@@ -3870,30 +3870,33 @@ document.addEventListener('DOMContentLoaded', function() {
             else setState('pulling', 'اسحب للأسفل للتحديث', 'fa-arrow-down');
         }, {passive:true});
 
-        const finishPull = async () => {
+        const finishPull = () => {
             if (!pulling || refreshing) return;
             const shouldRefresh = currentDistance >= threshold && activePage === getActivePage();
             pulling = false;
+
+            // Release the page immediately; network refresh must not hold the screen down.
+            restorePagePosition();
+            activePage = null;
+            currentDistance = 0;
+
             if (!shouldRefresh) {
-                restorePagePosition();
                 hideIndicator();
-                activePage = null;
                 return;
             }
 
             refreshing = true;
-            movePageWithFinger(threshold * 0.72);
             indicator.style.transform = 'translate(-50%, 10px)';
             setState('refreshing', 'جارٍ تحديث بيانات النادي...', 'fa-spinner fa-spin');
-            try {
-                await Promise.allSettled([loadAllClubContent(), loadClubReels(), refreshAllSportsNews(), loadClubAds()]);
-                setState('done', 'تم تحديث البيانات', 'fa-check');
-            } finally {
-                refreshing = false;
-                restorePagePosition();
-                activePage = null;
-                setTimeout(hideIndicator, 900);
-            }
+
+            Promise.allSettled([loadAllClubContent(), loadClubReels(), refreshAllSportsNews(), loadClubAds()])
+                .then(() => {
+                    setState('done', 'تم تحديث البيانات', 'fa-check');
+                })
+                .finally(() => {
+                    refreshing = false;
+                    setTimeout(hideIndicator, 900);
+                });
         };
 
         document.addEventListener('touchend', finishPull, {passive:true});

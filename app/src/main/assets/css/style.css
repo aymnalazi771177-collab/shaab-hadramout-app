@@ -504,20 +504,26 @@ body {
     color: #fff;
     box-shadow: 0 3px 12px rgba(237, 28, 36, 0.25);
 }
-.news-header-right {
+.news-header-right,
+.store-offers-header h2 {
     display: flex; align-items: center; gap: 8px;
     font-size: 14.5px; font-weight: 800;
 }
 .news-header-right i { font-size: 16px; }
 
+.view-all-btn,
+.store-offers-soon {
+    font-family: 'Cairo', sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+}
 .view-all-btn {
     background: rgba(255, 255, 255, 0.22);
     border: 1px solid rgba(255, 255, 255, 0.4);
     color: #fff;
     padding: 4px 14px; border-radius: 20px;
-    font-size: 11.5px; font-weight: 700; cursor: pointer;
+    cursor: pointer;
     display: flex; align-items: center; gap: 5px;
-    font-family: 'Cairo', sans-serif;
     transition: var(--transition);
 }
 .view-all-btn:hover { background: rgba(255, 255, 255, 0.35); }
@@ -2221,7 +2227,8 @@ body.welcome-open{overflow:hidden}
     background: rgba(181, 18, 27, .08);
     font-size: 20px;
 }
-.club-shortcut-title {
+.club-shortcut-title,
+.store-offers-grid figcaption {
     color: var(--text-dark);
     font-family: 'Cairo', sans-serif;
     font-size: clamp(10px, 3vw, 12px);
@@ -2233,7 +2240,8 @@ body.welcome-open{overflow:hidden}
     .club-shortcuts-grid { gap: 7px; }
     .club-shortcut-card { min-height: 96px; padding-inline: 3px; }
     .club-shortcut-icon { width: 39px; height: 39px; font-size: 18px; }
-    .club-shortcut-title { font-size: 10px; }
+    .club-shortcut-title,
+    .store-offers-grid figcaption { font-size: 10px; }
 }
 
 
@@ -2248,14 +2256,6 @@ body.welcome-open{overflow:hidden}
     justify-content: space-between;
     margin: 0 3px 12px;
 }
-.store-offers-header h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: clamp(16px, 4.75vw, 20px);
-    font-weight: 900;
-    line-height: 1.45;
-}
 .store-offers-header svg {
     width: 1.35em;
     height: 1.35em;
@@ -2267,9 +2267,7 @@ body.welcome-open{overflow:hidden}
     padding: 2px 11px;
     background: #fff0f1;
     color: var(--dark-red);
-    font-size: clamp(10px, 2.9vw, 12px);
     line-height: 1.4;
-    font-weight: 800;
 }
 .store-offers-grid {
     display: grid;
@@ -2290,9 +2288,6 @@ body.welcome-open{overflow:hidden}
 .store-offers-grid figcaption {
     padding: 0.48em 2px;
     text-align: center;
-    font-size: clamp(11px, 3.45vw, 14.5px);
-    font-weight: 900;
-    line-height: 1.45;
 }
 
 /* ========== CLUB HISTORY SECTIONS ========== */

@@ -1,0 +1,31 @@
+name: Check Madraj release
+on:
+  push:
+    branches: [feature/madraj-live]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify album roles and data lifecycle
+        run: node madraj/tests/backend.mjs
+      - name: Read deployed gallery from app and admin origins
+        run: python3 madraj/tests/probe.py
+      - name: Test separate app and dashboard in Chrome on an isolated backend
+        if: always()
+        run: python3 madraj/tests/ui.py
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: madraj-tests
+          path: checks
+          if-no-files-found: ignore
+          retention-days: 1

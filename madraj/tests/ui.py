@@ -80,6 +80,18 @@ try:
     size(390,866)
     wd('url',{'url':'http://127.0.0.1:8057/assets/admin/#madraj'})
     wait("q('#madrajAdmin.active [data-inspect] img')?.naturalWidth && q('.mj-pending')")
+    for width in [320,390,430,980]:
+        size(width,790);time.sleep(.35)
+        assert js('return document.documentElement.scrollWidth<=innerWidth+1 && q("#madrajAdmin").getBoundingClientRect().top<145 && q("#madrajAdmin").getBoundingClientRect().right<=innerWidth+1')
+        if width<=430:
+            assert js("return getComputedStyle(q('#sidebar')).visibility==='hidden'")
+            js("q('#menu').click()")
+            time.sleep(.3)
+            assert js("return q('#sidebar').clientHeight<=innerHeight && getComputedStyle(q('#sidebar')).overflowY==='auto'")
+            js("q('#sidebar [data-view=madraj]').click()")
+            wait("q('#madrajAdmin.active [data-inspect] img')?.naturalWidth")
+    size(390,866)
+    print('PASS dashboard layout and menu 320/390/430/980')
     js("q('[data-inspect]').click();q('[data-act=published]').click()")
     wait("q('.mj-published') && q('[data-inspect] img')?.naturalWidth")
     js("q('[data-inspect]').click();q('[data-star=\"2\"]').click()")

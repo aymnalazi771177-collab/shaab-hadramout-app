@@ -2,7 +2,8 @@
 const ORIGINS = new Set(['https://shaab-hadramout.pages.dev','https://aymnalazi771177-collab.github.io']);
 const ROOT='/v1/madraj/';
 const idPattern=/^[a-f0-9-]{36}$/;
-function fail(status,message){throw Object.assign(new Error(message),{status})}
+class GalleryError extends Error {constructor(status,message){super(message);this.status=status}}
+function fail(status,message){throw new GalleryError(status,message)}
 function field(v,n,required=false){
  if(typeof v!=='string' && v!=null)fail(400,'تحقق من الحقول');
  const value=(v||'').trim();
@@ -18,11 +19,19 @@ async function identity(req,admin,env){
  const auth=req.headers.get('authorization');
  if(!auth?.startsWith('Bearer ')||auth.length>8192)fail(401,'سجّل الدخول أولاً');
  const path=admin?'/api/auth':'/api/fans';
- const result=await fetch('https://shaab-hadramout.pages.dev'+path,{
-  method:'GET',headers:{Authorization:auth,Accept:'application/json'},redirect:'error',cache:'no-store'});
- if(result.status>=500||result.status===429)fail(503,'تعذر الاتصال بخدمة الحسابات مؤقتاً');
- if(!result.ok)fail(result.status===403?403:401,'تعذر التحقق من الحساب، سجّل الدخول مجدداً');
- const data=await result.json();
+ // Workers only accepts manual/follow. Do not forward a bearer token to a redirect.
+ const unavailable=()=>fail(503,'تعذر الاتصال بخدمة حسابات النادي مؤقتاً، حاول مجدداً');
+ let result;
+ try{
+  result=await fetch('https://shaab-hadramout.pages.dev'+path,{
+   method:'GET',headers:{Authorization:auth,Accept:'application/json','Cache-Control':'no-store'},
+   redirect:'manual',cache:'no-store'});
+ }catch{return unavailable()}
+ if(result.status===401||result.status===403)fail(result.status,'تعذر التحقق من الحساب، سجّل الدخول مجدداً');
+ if(!result.ok)return unavailable();
+ let data;
+ try{data=await result.json()}catch{return unavailable()}
+ if(!data||typeof data!=='object')return unavailable();
  const user=admin?data.admin:data.user;
  if(data.success===false||!user)fail(401,'انتهت الجلسة');
  if(admin){
@@ -159,8 +168,8 @@ export default {
    if(url.pathname.startsWith(ROOT))return await execute(req,env,url,headers);
    return new Response(null,{status:404});
   }catch(e){
-   const status=Number.isInteger(e.status)&&e.status>=400&&e.status<500?e.status:500;
-   return Response.json({message:status<500?e.message:'تعذّر إكمال الطلب، حدّث الصفحة وحاول مجدداً'},{status,headers});
+   const status=e instanceof GalleryError?e.status:500;
+   return Response.json({message:status!==500?e.message:'تعذّر إكمال الطلب، حدّث الصفحة وحاول مجدداً'},{status,headers});
   }
  },
  async scheduled(event,env){

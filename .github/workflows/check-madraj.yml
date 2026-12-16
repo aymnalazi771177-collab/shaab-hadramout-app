@@ -17,6 +17,10 @@ jobs:
           node-version: '24'
       - name: Verify album roles and data lifecycle
         run: node madraj/tests/backend.mjs
+      - name: Test identity and storage inside workerd
+        run: |
+          npm install --no-save --package-lock=false --no-fund --no-audit miniflare@4
+          node madraj/tests/runtime.mjs
       - name: Read deployed gallery from app and admin origins
         run: python3 madraj/tests/probe.py
       - name: Test separate app and dashboard in Chrome on an isolated backend

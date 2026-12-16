@@ -1,0 +1,32 @@
+name: Check Madraj offline
+on:
+  push:
+    branches: [feature/madraj-offline]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify app navigation and gallery permissions
+        run: |
+          node --check app/src/main/assets/js/madraj-cache.js
+          node madraj/tests/backend.mjs
+          node madraj/tests/navigation.cjs
+          DRIFT=1 node madraj/tests/navigation.cjs
+      - name: Test real offline startup in Chrome with isolated photos
+        run: python3 madraj/tests/ui.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: madraj-offline-check
+          path: checks
+          if-no-files-found: ignore
+          retention-days: 1

@@ -1,0 +1,18 @@
+name: Check Madraj admin card
+on:
+  push:
+    branches: [test/madraj-admin-card]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test dashboard in Chrome with local-only identities
+        run: |
+          node --check app/src/main/assets/admin/admin.js
+          python3 madraj/tests/admin-card.py

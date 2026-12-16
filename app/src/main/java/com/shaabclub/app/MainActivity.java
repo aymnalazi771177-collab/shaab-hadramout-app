@@ -11,6 +11,9 @@ import android.net.Uri;
 import android.graphics.Color;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.ValueCallback;
+import android.content.ClipData;
+import java.util.LinkedHashSet;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -30,6 +33,23 @@ import com.google.android.gms.common.api.ApiException;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private static final int IMAGE_PICKER_REQUEST = 7103;
+    private ValueCallback<Uri[]> photoChooser;
+
+    private void finishPhotoPicker(Uri[] result) {
+        ValueCallback<Uri[]> callback = photoChooser;
+        photoChooser = null;
+        if (callback != null) callback.onReceiveValue(result);
+    }
+
+    private void addPhoto(LinkedHashSet<Uri> images, Uri uri) {
+        if (uri == null || !"content".equals(uri.getScheme())) return;
+        try {
+            String type = getContentResolver().getType(uri);
+            if (type != null && type.startsWith("image/")) images.add(uri);
+        } catch (RuntimeException ignored) { }
+    }
+
     private WebViewAssetLoader assetLoader;
     private OnBackInvokedCallback backInvokedCallback;
     private String pendingTopic;
@@ -82,7 +102,27 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new NativePushBridge(), "ClubNativePush");
         webView.addJavascriptInterface(new NativeExternalLinksBridge(), "ClubExternalLinks");
         webView.addJavascriptInterface(new NativeAuthBridge(), "ClubNativeAuth");
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                                       FileChooserParams params) {
+                finishPhotoPicker(null);
+                photoChooser = callback;
+                Uri current = Uri.parse(view.getUrl() == null ? "" : view.getUrl());
+                if (!"https".equals(current.getScheme()) || !"shaab-hadramout.pages.dev".equals(current.getHost())
+                        || current.getPath() == null || !current.getPath().startsWith("/assets/")) {
+                    finishPhotoPicker(null);
+                    return true;
+                }
+                Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                picker.addCategory(Intent.CATEGORY_OPENABLE);
+                picker.setType("image/*");
+                picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                try {
+                    startActivityForResult(picker, IMAGE_PICKER_REQUEST);
+                } catch (RuntimeException e) { finishPhotoPicker(null); }
+                return true;
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public android.webkit.WebResourceResponse shouldInterceptRequest(
@@ -98,7 +138,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
-        webView.loadUrl("https://shaab-hadramout.pages.dev/assets/index.html");
+        webView.loadUrl("https://shaab-hadramout.pages.dev/assets/index.html?v=madraj1");
         captureNotificationIntent(getIntent());
 
         if (Build.VERSION.SDK_INT >= 33) {
@@ -185,6 +225,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == IMAGE_PICKER_REQUEST) {
+            LinkedHashSet<Uri> images = new LinkedHashSet<>();
+            if (resultCode == RESULT_OK && data != null) {
+                ClipData clip = data.getClipData();
+                if (clip != null) {
+                    for (int i = 0; i < clip.getItemCount(); i++) addPhoto(images, clip.getItemAt(i).getUri());
+                }
+                addPhoto(images, data.getData());
+            }
+            finishPhotoPicker(images.isEmpty() ? null : images.toArray(new Uri[0]));
+            return;
+        }
         if (requestCode != GOOGLE_SIGN_IN_REQUEST) return;
         String callbackId = pendingGoogleCallbackId;
         pendingGoogleCallbackId = null;
@@ -234,6 +286,18 @@ public class MainActivity extends Activity {
     }
 
     private class NativeExternalLinksBridge {
+        @JavascriptInterface
+        public void shareMadraj(String url) {
+            if (url == null || !url.startsWith("https://shaab-madraj-trial.aimanalazzi.workers.dev/v1/madraj/image/")) return;
+            if (!Uri.parse(url).getLastPathSegment().matches("[0-9a-f-]{36}")) return;
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain");
+                send.putExtra(Intent.EXTRA_TEXT, "مدرج النوارس • نادي شعب حضرموت\n" + url);
+                try { startActivity(Intent.createChooser(send, "مشاركة الصورة")); }
+                catch (android.content.ActivityNotFoundException ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public void openExternal(String url) {
             runOnUiThread(() -> {
@@ -312,6 +376,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        finishPhotoPicker(null);
         if (Build.VERSION.SDK_INT >= 33 && backInvokedCallback != null) {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backInvokedCallback);
             backInvokedCallback = null;

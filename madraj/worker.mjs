@@ -1,0 +1,156 @@
+// Standalone fan-gallery API. Authentication uses the app's existing read-only identity endpoints.
+const ORIGINS = new Set(['https://shaab-hadramout.pages.dev','https://aymnalazi771177-collab.github.io']);
+const ROOT='/v1/madraj/';
+const idPattern=/^[a-f0-9-]{36}$/;
+function fail(status,message){throw Object.assign(new Error(message),{status})}
+function field(v,n,required=false){
+ if(typeof v!=='string' && v!=null)fail(400,'تحقق من الحقول');
+ const value=(v||'').trim();
+ if((required&&!value)||value.length>n)fail(400,'تحقق من الحقول وطول النص');
+ return value;
+}
+function weekStart(){
+ const d=new Date(Date.now()+10800000);
+ d.setUTCDate(d.getUTCDate()-d.getUTCDay());
+ return d.toISOString().slice(0,10);
+}
+async function identity(req,admin,env){
+ const auth=req.headers.get('authorization');
+ if(!auth?.startsWith('Bearer '))fail(401,'سجّل الدخول أولاً');
+ const path=admin?'/api/auth':'/api/fans';
+ const result=await fetch('https://shaab-hadramout.pages.dev'+path,{
+  method:'GET',headers:{Authorization:auth,Accept:'application/json'},redirect:'error',cache:'no-store'});
+ if(!result.ok)fail(result.status===403?403:401,'تعذر التحقق من الحساب، سجّل الدخول مجدداً');
+ const data=await result.json();
+ const user=admin?data.admin:data.user;
+ if(data.success===false||!user)fail(401,'انتهت الجلسة');
+ if(admin){
+  const perms=Array.isArray(user.permissions)?user.permissions:[];
+  if(!(user.owner===true||user.username==='owner'||user.id===0||user.id==='0'||perms.includes('*')||perms.includes('media')))fail(403,'تحتاج إلى صلاحية إدارة الألبومات');
+  return 'admin:'+String(user.id??user.username??'owner');
+ }
+ if(!user.id)fail(401,'سجّل الدخول بحساب المشجع');
+ return 'fan:'+user.id;
+}
+async function execute(req,env,url,headers){
+ const db=env.DB,files=env.PHOTOS;
+ const q=(sql,...values)=>values.length?db.prepare(sql).bind(...values):db.prepare(sql);
+ const all=async(sql,...args)=>(await q(sql,...args).all()).results;
+ const route=url.pathname.slice(ROOT.length);
+ const admin=req.headers.get('x-madraj-role')==='admin';
+ const get=req.method==='GET';
+ const json=o=>Response.json(o,{headers});
+ const privateScope=admin||url.searchParams.get('scope')==='mine';
+ if(get&&route==='ping')return json({ok:true});
+ if(get&&route.startsWith('image/')){
+  const id=route.slice(6);
+  const row=await q('SELECT a.status,a.owner FROM photos p JOIN albums a ON a.id=p.album WHERE p.id=?',id).first();
+  if(!row)fail(404,'الصورة غير متاحة');
+  if(row.status!=='published'){
+   const who=await identity(req,admin,env);
+   if(!admin && row.owner!==who)fail(404,'الصورة غير متاحة');
+  }
+  const obj=await files.get('stand/'+id);
+  if(!obj)fail(404,'الصورة غير متاحة');
+  return new Response(obj.body,{headers:{...headers,'Content-Type':'image/jpeg','Content-Security-Policy':"default-src 'none'; sandbox"}});
+ }
+ if(get&&route==='feed'){
+  const me=privateScope||req.headers.has('authorization')?await identity(req,admin,env):'';
+  const clause=admin?'1=1':privateScope?'a.owner=?':"a.status='published'";
+  const args=!admin&&privateScope?[me]:[];
+  const albums=await all('SELECT a.id,a.source,a.title,a.caption,a.city,a.status,a.created,a.rev,a.cover'+(privateScope?',a.reason':'')+' FROM albums a WHERE '+clause+' ORDER BY created DESC',...args);
+  const lookup=new Map(albums.map(a=>[a.id,Object.assign(a,{photos:[]})]));
+  const photos=await all('SELECT p.id,p.album,COUNT(h.fan) AS likes,MAX(CASE WHEN h.fan=? THEN 1 ELSE 0 END) AS liked FROM photos p JOIN albums a ON a.id=p.album LEFT JOIN hearts h ON h.photo=p.id WHERE '+clause+' GROUP BY p.id ORDER BY p.position',me,...args);
+  for(const p of photos)lookup.get(p.album)?.photos.push({id:p.id,likes:p.likes,liked:!!p.liked});
+  const winners=privateScope&&!admin?[]:await all("SELECT w.*,p.album FROM winners w JOIN photos p ON w.photo=p.id JOIN albums a ON a.id=p.album WHERE a.status='published' ORDER BY week DESC");
+  return json({albums:albums.filter(a=>a.photos.length),winners,week:weekStart()});
+ }
+ if(req.method!=='POST')fail(404,'المسار غير موجود');
+ const me=await identity(req,admin,env);
+ if(route==='upload'){
+  if(req.headers.get('content-type')!=='image/jpeg'||+(req.headers.get('content-length')||0)>2600000)fail(400,'اختر صورة مناسبة');
+  if(!admin && (await q('SELECT COUNT(*) AS n FROM photos WHERE owner=? AND created>?',me,Date.now()-3600000).first()).n>=40)fail(429,'انتظر قليلاً قبل رفع المزيد من الصور');
+  const data=new Uint8Array(await req.arrayBuffer());
+  if(data.length>2600000||data.length<64||data[0]!==255||data[1]!==216||data[2]!==255||data.at(-2)!==255||data.at(-1)!==217)fail(400,'ملف الصورة غير صالح');
+  const id=crypto.randomUUID();
+  await q('INSERT INTO photos(id,owner,created) VALUES(?,?,?)',id,me,Date.now()).run();
+  await files.put('stand/'+id,data,{httpMetadata:{contentType:'image/jpeg'}});
+  return json({id});
+ }
+ if(!req.headers.get('content-type')?.includes('application/json'))fail(415,'تحقق من البيانات');
+ const raw=await req.text();if(raw.length>32000)fail(413,'حجم الطلب كبير');
+ let b;try{b=JSON.parse(raw)}catch{fail(400,'تحقق من البيانات')}
+ if(!b||typeof b!=='object')fail(400,'تحقق من البيانات');
+ if(route==='like'||route==='winner'){
+  if(route==='winner'&&!admin||route==='like'&&admin)fail(403,'غير مسموح');
+  if(!idPattern.test(b.photo))fail(400,'اختر صورة');
+  const p=await q("SELECT a.id,a.title,a.city FROM photos p JOIN albums a ON a.id=p.album WHERE p.id=? AND a.status='published'",b.photo).first();
+  if(!p)fail(404,'اختر صورة منشورة');
+  if(route==='winner'){
+   await q('INSERT OR REPLACE INTO winners(week,photo,name,city) VALUES(?,?,?,?)',weekStart(),b.photo,field(b.name||p.title,90,true),field(b.city??p.city,60)).run();
+   return json({ok:true});
+  }
+  await q(b.active?'INSERT OR IGNORE INTO hearts(photo,fan) VALUES(?,?)':'DELETE FROM hearts WHERE photo=? AND fan=?',b.photo,me).run();
+  return json({liked:!!b.active,likes:(await q('SELECT count(*) AS likes FROM hearts WHERE photo=?',b.photo).first()).likes});
+ }
+ if(!admin&&(b.id||route!=='save'))fail(403,'غير مسموح');
+ const old=b.id?await q('SELECT * FROM albums WHERE id=?',b.id).first():null;
+ if(b.id&&!old)fail(404,'الألبوم غير متاح');
+ if(old&&old.rev!==b.rev)fail(409,'تغيّر الألبوم. حدّث القائمة ثم أعد المحاولة');
+ const batch=[];
+ // D1 batch is atomic. A failed check rolls the whole edit back, including image links.
+ const requireChanges=n=>{batch.push(q('INSERT INTO version_guard(valid) VALUES(changes()=?)',n),q('DELETE FROM version_guard'))};
+ if(route==='moderate'&&old){
+  if(!['published','rejected','hidden'].includes(b.status)||b.status==='rejected'&&old.source!=='fans')fail(400,'حالة غير صالحة');
+  const reason=b.status==='rejected'?field(b.reason,250,true):'';
+  batch.push(q('UPDATE albums SET status=?,reason=?,rev=rev+1 WHERE id=? AND rev=?',b.status,reason,b.id,b.rev));
+  requireChanges(1);
+ }else if(route==='delete'&&old){
+  batch.push(q('UPDATE photos SET retired=1 WHERE album=?',b.id),q('DELETE FROM albums WHERE id=? AND rev=?',b.id,b.rev));requireChanges(1);
+ }else if(route==='save'){
+  const ids=b.photos;
+  const max=admin&&old?.source!=='fans'?150:5;
+  if(!Array.isArray(ids)||!ids.length||ids.length>max||new Set(ids).size!==ids.length||ids.some(x=>typeof x!=='string'||!idPattern.test(x))||!ids.includes(b.cover))fail(400,'اختر الصور والغلاف ضمن العدد المسموح');
+  if(!admin&&b.consent!==true)fail(400,'الموافقة على النشر مطلوبة');
+  const title=field(b.title,90,true),city=field(b.city,60),caption=field(b.caption,750);
+  const id=old?.id||crypto.randomUUID(),list=JSON.stringify(ids);
+  const valid=await q('SELECT COUNT(*) n FROM photos WHERE retired=0 AND id IN (SELECT value FROM json_each(?)) AND (album=? OR (album IS NULL AND owner=?))',list,id,me).first();
+  if(valid.n!==ids.length)fail(403,'الصور غير متاحة لهذا الألبوم');
+  if(old){
+   batch.push(q('UPDATE albums SET title=?,city=?,caption=?,cover=?,rev=rev+1 WHERE id=? AND rev=?',title,city,caption,b.cover,id,b.rev));requireChanges(1);
+   batch.push(q('UPDATE photos SET retired=1,album=NULL WHERE album=? AND id NOT IN (SELECT value FROM json_each(?))',id,list));
+  }else{
+   batch.push(q('INSERT INTO albums(id,owner,source,title,city,caption,cover,status,created,consent) VALUES(?,?,?,?,?,?,?,?,?,?)',id,me,admin?'club':'fans',title,city,caption,b.cover,admin?'published':'pending',Date.now(),admin?0:1));
+  }
+  batch.push(q('UPDATE photos SET album=?,position=(SELECT key FROM json_each(?) WHERE value=photos.id) WHERE id IN (SELECT value FROM json_each(?)) AND retired=0 AND (album=? OR (album IS NULL AND owner=?))',id,list,list,id,me));
+  requireChanges(ids.length);
+ }else fail(400,'طلب غير صالح');
+ await db.batch(batch);
+ return json({ok:true});
+}
+export default {
+ async fetch(req,env){
+  const url=new URL(req.url),origin=req.headers.get('origin');
+  const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
+  if(origin && origin!==url.origin&&!ORIGINS.has(origin))return new Response(null,{status:403});
+  if(origin)headers['Access-Control-Allow-Origin']=origin;
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-Madraj-Role','Access-Control-Max-Age':'7200'}});
+  try{
+   if(url.pathname.startsWith(ROOT))return await execute(req,env,url,headers);
+   if(env.ASSETS)return env.ASSETS.fetch(req);
+   return new Response(null,{status:404});
+  }catch(e){
+   const status=e.status||500;
+   return Response.json({message:e.status?e.message:'تعذّر إكمال الطلب، حدّث الصفحة وحاول مجدداً'},{status,headers});
+  }
+ },
+ async scheduled(event,env){
+  const stale=await env.DB.prepare('SELECT id FROM photos WHERE album IS NULL AND (retired=1 OR created<?) LIMIT 100').bind(Date.now()-86400000).all();
+  for(const {id} of stale.results){
+   const row=await env.DB.prepare('UPDATE photos SET retired=1 WHERE album IS NULL AND id=? RETURNING id').bind(id).first();
+   if(!row)continue;
+   await env.PHOTOS.delete('stand/'+id);
+   await env.DB.prepare('DELETE FROM photos WHERE id=? AND retired=1 AND album IS NULL').bind(id).run();
+  }
+ }
+};

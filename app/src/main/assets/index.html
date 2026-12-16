@@ -14,6 +14,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="css/style.css?v=store-type-20261216">
+    <link rel="stylesheet" href="css/madraj.css?v=1">
 </head>
 <body>
     <div class="app-container">
@@ -241,6 +242,14 @@
 
 
 
+            <section id="madrajHome" class="mj" aria-label="مدرج النوارس">
+                <div class="news-section-header sports-other-section-header">
+                    <div class="news-header-right"><i class="fas fa-users"></i><span>مدرج النوارس</span></div>
+                    <button class="view-all-btn" data-mj="open"><span>عرض الكل</span><i class="fas fa-chevron-left"></i></button>
+                </div>
+                <div id="madrajSummary"></div>
+            </section>
+
             <!-- Sports other section: latest posts from the seven managed sports sections -->
             <section class="sports-other-home-section">
                 <div class="news-section-header sports-other-section-header">
@@ -440,6 +449,14 @@
             </div>
         </section>
 
+        <section class="app-page sub-page mj" id="madrajPage">
+            <div class="sub-page-header">
+                <button class="back-btn" data-back aria-label="رجوع"><i class="fas fa-arrow-right"></i></button>
+                <h2 id="madrajTitle">مدرج النوارس</h2>
+                <div class="header-action-icon"><i class="fas fa-users"></i></div>
+            </div>
+            <div id="madrajBody"></div>
+        </section>
         <!-- 5. صفحة الصور والفيديو -->
         <section class="app-page sub-page" id="mediaPage">
             <div class="sub-page-header">
@@ -1158,6 +1175,9 @@
         </nav>
     </div>
 
-    <script src="js/app.js?v=ads-placement-order-20261130a"></script>
+    <div class="mj" id="madrajViewer" hidden></div>
+    <script src="js/madraj-common.js?v=1"></script>
+    <script src="js/madraj.js?v=1"></script>
+    <script src="js/app.js?v=madraj1"></script>
 </body>
 </html>

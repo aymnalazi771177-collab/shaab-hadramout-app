@@ -524,6 +524,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!fromBrowserBack && pageId !== currentAppPage) {
             try { history.pushState({ appPage: pageId }, "", location.href); } catch (e) {}
         }
+        if (currentAppPage === 'madrajPage' && pageId !== currentAppPage) window.Madraj?.leave();
         currentAppPage = pageId;
         allPages.forEach(p => p.classList.remove('active'));
 
@@ -534,6 +535,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             targetPage.scrollTop = 0;
         }
+        if (pageId === "madrajPage") window.Madraj?.open();
         if (pageId === "fansPage") renderFansPage();
         if (pageId === "livePage") loadLiveStreamPage();
         else stopLivePlayback();
@@ -595,6 +597,10 @@ document.addEventListener('DOMContentLoaded', function() {
             window.__activeNewsArticle = null;
             return;
         }
+        if (window.Madraj?.back()) {
+            try { history.pushState({ appPage: currentAppPage }, "", location.href); } catch (_) {}
+            return;
+        }
         if (backWithinPhotoAlbum()) {
             // The album and photo share the media page's single browser history entry.
             try { history.pushState({ appPage: "mediaPage" }, "", location.href); } catch (e) {}
@@ -646,6 +652,7 @@ document.addEventListener('DOMContentLoaded', function() {
             return true;
         }
 
+        if (window.Madraj?.back()) return true;
         if (backWithinPhotoAlbum()) return true;
 
         // Read the actually visible page instead of relying only on cached navigation state.
@@ -678,6 +685,7 @@ document.addEventListener('DOMContentLoaded', function() {
             event.preventDefault();
             playTone(400, 'sine', 0.08);
 
+            if (window.Madraj?.back()) return;
             if (backWithinPhotoAlbum()) return;
             if (document.getElementById('fansPage')?.classList.contains('active') && cancelIncompleteFanProfile()) return;
             navigateToPage('homePage', false, true);
@@ -3857,7 +3865,7 @@ document.addEventListener('DOMContentLoaded', function() {
         document.addEventListener('touchstart', event => {
             if (refreshing || event.touches.length !== 1) return;
             // Never treat gestures inside a reader/modal as app-level pull-to-refresh.
-            if (event.target.closest('#newsSlider, .slider-container, .app-modal-sheet, .modal-overlay, .modal, .overlay, .drawer, .side-menu, .side-menu-overlay') || document.querySelector('.app-modal-sheet.open, .modal-overlay.active, .side-menu.open, .side-menu.active')) return;
+            if (event.target.closest('#madrajViewer, #mjComposer, #newsSlider, .slider-container, .app-modal-sheet, .modal-overlay, .modal, .overlay, .drawer, .side-menu, .side-menu-overlay') || document.querySelector('.app-modal-sheet.open, .modal-overlay.active, .side-menu.open, .side-menu.active')) return;
             const page = getActivePage();
             if (!page || page.scrollTop > 2) return;
             if (event.target.closest('input, textarea, select, button, a, .modal, .overlay, .drawer')) return;
@@ -3910,7 +3918,7 @@ document.addEventListener('DOMContentLoaded', function() {
             indicator.style.transform = 'translate(-50%, 10px)';
             setState('refreshing', 'جارٍ تحديث بيانات النادي...', 'fa-spinner fa-spin');
 
-            Promise.allSettled([loadAllClubContent(), loadClubReels(), refreshAllSportsNews(), loadClubAds()])
+            Promise.allSettled([loadAllClubContent(), loadClubReels(), refreshAllSportsNews(), loadClubAds(), window.Madraj?.refresh()])
                 .then(() => {
                     setState('done', 'تم تحديث البيانات', 'fa-check');
                 })
@@ -3930,6 +3938,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }, {passive:true});
     }
     setupPullToRefresh();
+    window.Madraj?.init({navigate:navigateToPage, token:()=>localStorage.getItem(FAN_TOKEN_KEY)||'',
+        user:()=>fanCurrentUser, notify:showToast});
     // Fetch all section data first, then warm their images while the logo intro is visible.
     const startupTasks = [
         loadAllClubContent(),

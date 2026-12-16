@@ -57,7 +57,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET') return;
+  if (request.method !== 'GET' || request.headers.has('Authorization') || new URL(request.url).pathname.startsWith('/v1/madraj/')) return;
 
   // Keep images, video posters, and audio files that the user has already opened.
   if (request.destination === 'image' || request.destination === 'video' || request.destination === 'audio') {

@@ -172,6 +172,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let MEDIA_DATA = {photos:[],videos:[]};
     let MEDIA_ALBUMS = [];
     let MEDIA_ACTIVE_ALBUM_ID = null;
+    let albumGridScrollTop = 0;
     let ARCHIVE_DATA = {photos:[],videos:[]};
 
     let ANTHEMS_DATA = [];
@@ -563,6 +564,24 @@ document.addEventListener('DOMContentLoaded', function() {
         closeAllModals();
     }
 
+    const mediaPage = document.getElementById('mediaPage');
+
+    function backWithinPhotoAlbum() {
+        if (MEDIA_ACTIVE_ALBUM_ID === null || !mediaPage?.classList.contains('active') ||
+            !document.querySelector('[data-media-tab="photos"]')?.classList.contains('active')) return false;
+
+        const lightbox = document.getElementById('photoLightbox');
+        if (lightbox?.classList.contains('active')) {
+            lightbox.classList.remove('active');
+            return true;
+        }
+
+        MEDIA_ACTIVE_ALBUM_ID = null;
+        renderMedia('photos');
+        mediaPage.scrollTo({ top: albumGridScrollTop, behavior: 'instant' });
+        return true;
+    }
+
     window.addEventListener("popstate", function(event) {
         if (closeStoryViewer()) return;
         const galleryViewer = document.getElementById("newsGalleryLightbox");
@@ -576,12 +595,17 @@ document.addEventListener('DOMContentLoaded', function() {
             window.__activeNewsArticle = null;
             return;
         }
+        if (backWithinPhotoAlbum()) {
+            // The album and photo share the media page's single browser history entry.
+            try { history.pushState({ appPage: "mediaPage" }, "", location.href); } catch (e) {}
+            return;
+        }
         // Back from an unfinished Google profile returns to the fan login/register screen.
         if (document.getElementById("fansPage")?.classList.contains("active") && cancelIncompleteFanProfile()) {
             try { history.pushState({ appPage: "fansPage" }, "", location.href); } catch (e) {}
             return;
         }
-        // Android/browser Back from any section returns directly to Home.
+        // Back from a section's top level returns directly to Home.
         // Do not restore the previously visited section from the hamburger menu history.
         if (currentAppPage !== "homePage") {
             navigateToPage("homePage", true, true);
@@ -622,6 +646,8 @@ document.addEventListener('DOMContentLoaded', function() {
             return true;
         }
 
+        if (backWithinPhotoAlbum()) return true;
+
         // Read the actually visible page instead of relying only on cached navigation state.
         const visiblePage = document.querySelector(".app-page.active");
         const activePageId = visiblePage?.id || currentAppPage;
@@ -652,20 +678,7 @@ document.addEventListener('DOMContentLoaded', function() {
             event.preventDefault();
             playTone(400, 'sine', 0.08);
 
-            // From an opened photo album, the top arrow returns to the album grid first.
-            // A second press from the album grid returns to the home page as usual.
-            const mediaPage = document.getElementById('mediaPage');
-            const photosTab = document.querySelector('[data-media-tab="photos"]');
-            if (mediaPage?.classList.contains('active') &&
-                photosTab?.classList.contains('active') &&
-                MEDIA_ACTIVE_ALBUM_ID !== null) {
-                MEDIA_ACTIVE_ALBUM_ID = null;
-                renderMedia('photos');
-                const scrollContent = mediaPage.querySelector('.page-scroll-content');
-                if (scrollContent) scrollContent.scrollTop = 0;
-                return;
-            }
-
+            if (backWithinPhotoAlbum()) return;
             if (document.getElementById('fansPage')?.classList.contains('active') && cancelIncompleteFanProfile()) return;
             navigateToPage('homePage', false, true);
         });
@@ -1797,13 +1810,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         const albumCard = event.target.closest('.media-album-card');
         if (albumCard) {
+            albumGridScrollTop = mediaPage.scrollTop;
             MEDIA_ACTIVE_ALBUM_ID = Number(albumCard.dataset.albumId);
             renderMedia('photos');
+            mediaPage.scrollTo({ top: 0, behavior: 'instant' });
             return;
         }
         if (event.target.closest('.media-album-back')) {
-            MEDIA_ACTIVE_ALBUM_ID = null;
-            renderMedia('photos');
+            backWithinPhotoAlbum();
             return;
         }
         const photo = event.target.closest('.media-photo-open');

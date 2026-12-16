@@ -11,7 +11,12 @@ const env={
  PHOTOS:{async put(k,b){objects.set(k,b)},async get(k){return objects.has(k)?{body:objects.get(k)}:null},async delete(k){objects.delete(k)}}
 };
 globalThis.fetch=async (url,opts)=>{
+ assert.equal(opts.redirect,'manual','Cloudflare must not follow account redirects');
+ assert.equal(opts.cache,'no-store');
  const token=opts.headers.Authorization.slice(7);
+ if(token==='moved')return Response.redirect('https://example.invalid/',302);
+ if(token==='offline')throw Error('network');
+ if(token==='invalid-json')return new Response('unavailable');
  if(url.endsWith('/api/auth')&&['manager','reader'].includes(token))return Response.json({success:true,admin:{id:11,permissions:token==='manager'?['media']:['news']}});
  if(url.endsWith('/api/fans')&&['a','b'].includes(token))return Response.json({success:true,user:{id:token}});
  return new Response(null,{status:401});
@@ -30,6 +35,12 @@ async function upload(actor,count){const ids=[];for(let i=0;i<count;i++)ids.push
 const admin=()=>call('feed','manager'),feed=()=>call('feed'),mine=()=>call('feed?scope=mine','a');
 const img=id=>'image/'+id;
 const form=arr=>({title:'مشجع',city:'المكلا',caption:'ألبوم',cover:arr[0],photos:arr,consent:true});
+for(const name of ['moved','offline','invalid-json']){
+ for(const manager of [true,false]){
+  const error=await call('feed',name,null,503,manager);
+  assert.match(error.message,/خدمة حسابات النادي/);
+ }
+}
 await call('upload',null,photo,401);await call('feed','reader',undefined,403);
 await call('upload','a',new Uint8Array(64),400);
 const ids=await upload('a',6);

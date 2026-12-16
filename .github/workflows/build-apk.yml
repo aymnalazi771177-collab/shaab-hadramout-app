@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - fix/reels-back-scroll
       - feature/language-switcher-2026-11-27
       - feature/welcome-voice-startup-2026-11-26
     paths:

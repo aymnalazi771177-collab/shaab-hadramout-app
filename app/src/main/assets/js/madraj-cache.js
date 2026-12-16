@@ -80,7 +80,10 @@ window.createMadrajCache = function(base) {
       used-=blob.size;
       transact('images','readwrite',s=>s.delete(id)).catch(()=>{});
      }
-    }catch{used-=blob.size}
+    }catch{used-=blob.size;queue=[]}
+   }else if(db){
+    // Avoid downloading the rest of a large gallery when storage is full.
+    queue=[];
    }
    return blob;
   }finally{clearTimeout(timer)}
@@ -160,11 +163,14 @@ window.createMadrajCache = function(base) {
   for(const x of entries)if(x.isIntersecting){observer.unobserve(x.target);show(x.target)}
  },{rootMargin:'300px'}):null;
  function hydrate(root){
+  // Show the first rows even during a page transition, before observer layout.
+  let position=0;
   for(const img of root.querySelectorAll('img[data-mj-public]')){
+   const firstRows=position++<6;
    if(img.hasAttribute('src'))continue;
    const id=img.dataset.mjPublic;
    if(urls.has(id))img.src=urls.get(id);
-   else if(!observer||img.closest('#madrajHome,#madrajViewer,.mj-hero'))show(img);
+   else if(firstRows||!observer||img.closest('#madrajHome,#madrajViewer,.mj-hero'))show(img);
    else observer.observe(img);
   }
  }

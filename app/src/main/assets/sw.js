@@ -30,6 +30,7 @@ const ICON_ASSETS = [
 const ASSETS = [
   'index.html',
   'css/style.css',
+  'css/style.css?v=store-type-20261216',
   'js/app.js',
   'css/madraj.css?v=madraj-live-1',
   'js/madraj-common.js?v=madraj-live-1',

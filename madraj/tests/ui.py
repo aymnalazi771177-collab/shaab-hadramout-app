@@ -65,7 +65,7 @@ try:
         for i in range(110):
             if js('return !!('+expression+')'):return
             time.sleep(.1)
-        raise Exception('timeout '+expression+' '+str(js("return [window.errors,document.body.innerText.slice(-800),q('.mj-feedback')?.textContent]")))
+        raise Exception('timeout '+expression+' '+str(js("return [window.errors,q('.app-page.active')?.id,Array.from(document.querySelectorAll('#madrajBody img')).filter(i=>i.naturalWidth).length,q('#madrajBody img')?.outerHTML,q('#madrajBody img')?.getBoundingClientRect().top,q('.mj-feedback')?.textContent]")))
     install()
     size(390,866)
     wd('url',{'url':'http://127.0.0.1:8057/assets/index.html'})
@@ -153,6 +153,7 @@ try:
     wait("q('#madrajSummary img')?.naturalWidth")
     assert js("return !navigator.onLine&&feedCalls===0&&picRequests.length===0")
     assert js('return offlineCount()')==56
+    assert js("return !!q('link[href*=style]').sheet && document.documentElement.scrollWidth<=innerWidth+1")
     js("q('#welcomeScreen').hidden=true;document.body.classList.remove('welcome-open');q('#madrajHome').scrollIntoView({block:'center',behavior:'instant'})")
     wait("Array.from(q('#madrajSummary').querySelectorAll('img')).every(i=>i.naturalWidth)")
     assert js("return !q('#madrajHome .mj-count')&&q('#madrajHome .mj-person').textContent.includes('مشجع المكلا')")
@@ -162,10 +163,15 @@ try:
     assert js("return !q('#madrajBody .mj-count') && !q('#madrajBody').textContent.includes('تعذّر')")
     js("q('[data-mj-tab=fans]').click();q('#mjList .mj-shot').click()")
     wait("q('[data-view-pic] img')?.naturalWidth")
+    wait("Array.from(document.querySelectorAll('[data-view-pic] img')).filter(x=>x.naturalWidth).length===5")
     assert js("return q('#madrajBody .mj-box').textContent.includes('5')&&window.handleNativeBackFromApp()")
     js("q('[data-mj-tab=club]').click();q('#mjList .mj-shot').click()")
     wait("q('[data-view-pic] img')?.naturalWidth")
     assert js("return q('#madrajBody .mj-box').textContent.includes('51')")
+    for ix in range(0,51,4):
+        js(f"q('[data-view-pic=\"{ix}\"]').scrollIntoView({{block:'center',behavior:'instant'}})")
+        wait(f"Array.from(document.querySelectorAll('[data-view-pic] img')).slice({ix},{ix+4}).every(x=>x.naturalWidth)")
+    assert js("return Array.from(document.querySelectorAll('[data-view-pic] img')).filter(x=>x.naturalWidth).length===51")
     js("q('[data-view-pic=\"50\"]').click()")
     wait("q('#madrajViewer img')?.naturalWidth")
     assert js("return q('#madrajViewer b').textContent.includes('51')&&picRequests.length===0&&feedCalls===0")

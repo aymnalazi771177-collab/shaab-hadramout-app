@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/store-offers-preview
       - feature/language-switcher-2026-11-27
       - feature/welcome-voice-startup-2026-11-26
     paths:
@@ -64,3 +65,78 @@ jobs:
           name: Shaab-Hadramout-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  preview-layout:
+    if: github.ref == 'refs/heads/feature/store-offers-preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check mobile offer cards in Chrome
+        run: |
+          python3 - <<'PY'
+          import base64, json, pathlib, re, subprocess, time, urllib.request
+          from pathlib import Path
+          root = Path('app/src/main/assets').resolve()
+          source = (root / 'index.html').read_text()
+          # Render the local home layout without invoking the live API or any purchase flow.
+          html = re.sub(r'<script\b.*?</script>', '', source, flags=re.S)
+          html = re.sub(r'(<img\b[^>]*?\bsrc=")https?://[^"]*"', r'\1images/logo.png"', html)
+          page = root / 'layout-test.html'
+          page.write_text(html)
+          out = Path('layout-results')
+          out.mkdir(exist_ok=True)
+          driver = subprocess.Popen(['chromedriver','--port=9515'])
+          def call(path, data=None):
+              req=urllib.request.Request('http://127.0.0.1:9515/'+path, data=None if data is None else json.dumps(data).encode(), headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=55) as r:
+                  return json.loads(r.read())['value']
+          try:
+              for i in range(50):
+                  try:
+                      if call('status')['ready']: break
+                  except OSError: time.sleep(0.2)
+              caps={'browserName':'chrome','goog:chromeOptions':{'args':['--headless=new','--disable-dev-shm-usage','--disable-background-networking']}}
+              sid=call('session',{'capabilities':{'alwaysMatch':caps}})['sessionId']
+              def wd(path, data=None):return call('session/'+sid+'/'+path,data)
+              def js(code,*args):return wd('execute/sync',{'script':code,'args':args})
+              wd('url',{'url':page.as_uri()})
+              js("document.querySelector('#welcomeScreen').hidden=true; document.querySelectorAll('.store-offers img').forEach(x=>x.loading='eager')")
+              wd('execute/async',{'script':"const done=arguments[0];Promise.all([document.fonts.ready,...[...document.querySelectorAll('.store-offers img')].map(img=>img.decode())]).then(()=>done(true),()=>done(false));",'args':[]})
+              for width,height,dark in [(320,710,False),(390,866,False),(430,932,False),(390,866,True)]:
+                  wd('goog/cdp/execute',{'cmd':'Emulation.setDeviceMetricsOverride','params':{'width':width,'height':height,'deviceScaleFactor':2,'mobile':True}})
+                  js("document.body.classList.toggle('dark-mode', arguments[0]);const p=document.getElementById('homePage');p.scrollTo({top:p.scrollHeight,behavior:'instant'})",dark)
+                  wd('execute/async',{'script':'const done=arguments[0];requestAnimationFrame(()=>requestAnimationFrame(()=>done(true)));','args':[]})
+                  info=js("""
+                  const area=document.querySelector('.store-offers'), grid=area.querySelector('.store-offers-grid');
+                  const rect=e=>e.getBoundingClientRect(), cards=[...grid.querySelectorAll('figure')];
+                  const rows=cards.map(c=>rect(c).top), photos=[...grid.querySelectorAll('img')];
+                  const captions=[...grid.querySelectorAll('figcaption')];
+                  const shortcut=rect(document.querySelector('.club-shortcuts-grid')), title=rect(area.querySelector('h2'));
+                  const button=rect(document.querySelector('.home-icon-wrapper'));
+                  return {width:innerWidth, row:cards.length===3 && Math.max(...rows)-Math.min(...rows)<1,
+                      rtl:rect(cards[0]).left>rect(cards[1]).right && rect(cards[1]).left>rect(cards[2]).right,
+                      nativePictures:photos.every(i=>i.naturalWidth===253&&i.naturalHeight===358),
+                      singleLine:captions.every(c=>c.scrollWidth<=c.clientWidth+1&&c.clientHeight<2*parseFloat(getComputedStyle(c).lineHeight)),
+                      noControls:!area.querySelector('button,a,[onclick],[data-navigate]'),
+                      visible:shortcut.bottom<title.top && title.top>0 && rect(grid).bottom+1<button.top && rect(grid).left>=0 && rect(grid).right<=innerWidth+1,
+                      gap:Math.round(button.top-rect(grid).bottom)};
+                  """)
+                  print(width, dark, info)
+                  label=str(width)+('-night' if dark else '-day')
+                  (out/(label+'.png')).write_bytes(base64.b64decode(wd('screenshot')))
+                  assert info['width']==width and all(info[k] for k in ('row','rtl','nativePictures','singleLine','noControls','visible')),info
+          finally:
+              driver.terminate()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Store-layout-checks
+          path: layout-results/*.png
+          retention-days: 1
+          if-no-files-found: warn

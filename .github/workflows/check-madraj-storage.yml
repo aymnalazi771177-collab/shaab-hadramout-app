@@ -1,0 +1,25 @@
+name: Verify Madraj storage
+on:
+  push:
+    branches: [test/madraj-storage]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check storage and cleanup with isolated D1 and R2
+        run: |
+          node madraj/tests/backend.mjs
+          npm install --no-save --package-lock=false --no-fund --no-audit miniflare@4
+          node madraj/tests/runtime.mjs
+      - name: Check the admin panel in isolated Chrome
+        if: always()
+        run: python3 madraj/tests/storage.py

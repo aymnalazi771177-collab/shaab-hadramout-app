@@ -2237,6 +2237,64 @@ body.welcome-open{overflow:hidden}
 }
 
 
+/* ========== HOME STORE OFFERS ========== */
+.store-offers {
+    padding: 18px 3% 0;
+    color: var(--text-dark);
+}
+.store-offers-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 3px 12px;
+}
+.store-offers-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: clamp(16px, 4.75vw, 20px);
+    font-weight: 900;
+    line-height: 1.45;
+}
+.store-offers-header svg {
+    width: 1.35em;
+    height: 1.35em;
+    color: var(--primary-red);
+}
+.store-offers-soon {
+    border: 1px solid var(--primary-red);
+    border-radius: 99px;
+    padding: 2px 11px;
+    background: #fff0f1;
+    color: var(--dark-red);
+    font-size: clamp(10px, 2.9vw, 12px);
+    line-height: 1.4;
+    font-weight: 800;
+}
+.store-offers-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.6%;
+}
+.store-offers-grid figure {
+    overflow: hidden;
+    border-radius: clamp(8px, 2.5vw, 11px);
+    background: var(--card-bg);
+    box-shadow: var(--shadow-soft);
+}
+.store-offers-grid img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.store-offers-grid figcaption {
+    padding: 0.48em 2px;
+    text-align: center;
+    font-size: clamp(11px, 3.45vw, 14.5px);
+    font-weight: 900;
+    line-height: 1.45;
+}
+
 /* ========== CLUB HISTORY SECTIONS ========== */
 .history-sections-grid {
     display: grid;

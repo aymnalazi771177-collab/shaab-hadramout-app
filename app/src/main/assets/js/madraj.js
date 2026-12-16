@@ -194,6 +194,8 @@ function back(){
 }
 function leave(){
  privateRequest++;editor?.close();editor=null;mine=[];album=null;closeViewer();body.replaceChildren();api.release();mode='grid';
+ // Renew thumbnail URLs after closing the private gallery.
+ renderHome();
 }
 async function click(e){
  const b=e.target.closest('button');if(!b)return;

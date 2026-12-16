@@ -8,7 +8,7 @@
 .mj img{display:block;object-fit:cover;width:100%;height:100%;background:#e6ebf0}
 #madrajHome{margin:4px 0 0}
 #madrajSummary{padding:12px 14px 0}
-#madrajBody{padding:12px 13px 48px;flex:none}
+#madrajBody{padding:12px 13px calc(86px + env(safe-area-inset-bottom,0px));flex:none}
 .mj .mj-action{width:100%;min-height:41px;background:linear-gradient(130deg,#e31a24,#bf0d16);border:1px solid var(--mj-red);border-radius:12px;color:#fff;display:flex;gap:8px;justify-content:center;align-items:center;font-size:13px;font-weight:800;padding:7px 10px;margin:0 0 12px}
 .mj .mj-action i{font-size:16px}
 .mj .mj-action.mj-line{background:var(--mj-bg);color:var(--mj-red);margin:10px 0 0}

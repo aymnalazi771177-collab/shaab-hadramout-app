@@ -1,4 +1,3 @@
-PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS albums (
  id TEXT PRIMARY KEY, owner TEXT NOT NULL, source TEXT NOT NULL CHECK(source IN ('club','fans')),
  title TEXT NOT NULL, city TEXT NOT NULL, caption TEXT NOT NULL, cover TEXT NOT NULL,
@@ -22,4 +21,4 @@ CREATE TABLE IF NOT EXISTS winners (
  week TEXT PRIMARY KEY, photo TEXT NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
  name TEXT NOT NULL, city TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS version_guard (valid INTEGER CHECK(valid=1));
+CREATE TABLE IF NOT EXISTS version_guard (valid INTEGER NOT NULL CHECK(valid=1));

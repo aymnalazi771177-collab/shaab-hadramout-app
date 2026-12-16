@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
-        webView.loadUrl("https://shaab-hadramout.pages.dev/assets/index.html?v=madraj1");
+        webView.loadUrl("https://shaab-hadramout.pages.dev/assets/index.html?v=madraj-live-1");
         captureNotificationIntent(getIntent());
 
         if (Build.VERSION.SDK_INT >= 33) {
@@ -288,7 +288,7 @@ public class MainActivity extends Activity {
     private class NativeExternalLinksBridge {
         @JavascriptInterface
         public void shareMadraj(String url) {
-            if (url == null || !url.startsWith("https://shaab-madraj-trial.aimanalazzi.workers.dev/v1/madraj/image/")) return;
+            if (url == null || !url.startsWith("https://shaab-madraj.aimanalazzi.workers.dev/v1/madraj/image/")) return;
             if (!Uri.parse(url).getLastPathSegment().matches("[0-9a-f-]{36}")) return;
             runOnUiThread(() -> {
                 Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain");

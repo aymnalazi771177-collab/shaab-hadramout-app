@@ -8,7 +8,7 @@
 .mj img{display:block;object-fit:cover;width:100%;height:100%;background:#e6ebf0}
 #madrajHome{margin:4px 0 0}
 #madrajSummary{padding:12px 14px 0}
-#madrajBody{padding:12px 13px 48px;flex:none}
+#madrajBody{padding:12px 13px calc(86px + env(safe-area-inset-bottom,0px));flex:none}
 .mj .mj-action{width:100%;min-height:41px;background:linear-gradient(130deg,#e31a24,#bf0d16);border:1px solid var(--mj-red);border-radius:12px;color:#fff;display:flex;gap:8px;justify-content:center;align-items:center;font-size:13px;font-weight:800;padding:7px 10px;margin:0 0 12px}
 .mj .mj-action i{font-size:16px}
 .mj .mj-action.mj-line{background:var(--mj-bg);color:var(--mj-red);margin:10px 0 0}
@@ -99,10 +99,6 @@
 .mj-manager dialog img{max-width:90vw;width:auto;max-height:80vh;object-fit:contain;height:auto}
 @media(max-width:350px){.mj-info{font-size:10px}.mj .mj-heart{font-size:10px}.mj-foot{padding:6px 4px}.mj .mj-past{font-size:9px}.mj-hero-shot .mj-crown{font-size:9.5px}.mj-tabs{gap:3px}}
 
-.mj-example .mj-hero-shot:after{display:none}
-.mj-example .mj-past{position:absolute;top:2%;left:1%;width:36%;height:16%;background:none}
-.mj .mj-example .mj-heart{bottom:3%;left:1.9%;min-width:18%;background:#15110f}
-.mj-demo{font-size:10px;color:var(--mj-muted);text-align:center;margin-top:4px}
 .mj .mj-card .mj-heart:only-child{margin:4px}
 .mj-card b,.mj-box h3,.mj-manager h3,.mj-winner b,.mj-bar b{overflow-wrap:anywhere}
 .mj .mj-action:disabled{opacity:.52}

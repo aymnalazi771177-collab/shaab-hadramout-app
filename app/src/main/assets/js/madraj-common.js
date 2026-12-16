@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const base='https://shaab-madraj-trial.aimanalazzi.workers.dev/v1/madraj/';
+const base='https://shaab-madraj.aimanalazzi.workers.dev/v1/madraj/';
 const escape=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 const status={pending:'قيد المراجعة',published:'تم النشر',hidden:'مخفية',rejected:'لم تُقبل المشاركة'};
 const cover=a=>a.photos.find(p=>p.id===a.cover)||a.photos[0];
@@ -12,7 +12,6 @@ function client(admin,getToken){
  function release(){for(const x of handles)URL.revokeObjectURL(x);handles.clear()}
  async function call(path,data,guest=false){
   const token=guest?'':getToken();
-  if(window.MadrajTrial)return window.MadrajTrial.request(path,data,admin,token);
   const headers={};
   if(admin)headers['X-Madraj-Role']='admin';
   if(token)headers.Authorization='Bearer '+token;
@@ -34,19 +33,18 @@ function client(admin,getToken){
  }
  function image(a,p,cls=''){
   if(!p)return '';
-  const attrs=p.sample?`src="${escape(p.sample)}"`:
-   window.MadrajTrial||a.status!=='published'?`data-private="${escape(p.id)}"`:`src="${base}image/${escape(p.id)}"`;
+  const attrs=a.status!=='published'?`data-private="${escape(p.id)}"`:`src="${base}image/${escape(p.id)}"`;
   return `<img class="${cls}" alt="${escape(a.title)}" loading="lazy" decoding="async" ${attrs}>`;
  }
- let queue=[],running=0;
+ let queue=[],running=0,epoch=0;
  const pump=()=>{
   while(running<4&&queue.length){
    const img=queue.shift();
    if(!img.isConnected)continue;
    running++;
-   const who=getToken();
+   const who=getToken(),session=epoch;
    call('image/'+img.dataset.private).then(blob=>{
-    if(img.isConnected&&who===getToken())img.src=localURL(blob);
+    if(img.isConnected&&who===getToken()&&session===epoch)img.src=localURL(blob);
    }).catch(()=>{img.alt='تعذر تحميل الصورة'}).finally(()=>{running--;pump()})
   }
  };
@@ -62,7 +60,7 @@ function client(admin,getToken){
   });
   pump();
  }
- return {call,image,hydrate,release:()=>{queue=[];observer?.disconnect();release()}};
+ return {call,image,hydrate,release:()=>{epoch++;queue=[];observer?.disconnect();release()}};
 }
 // Decode locally, strip EXIF and reduce transfer size. Process files sequentially on phones.
 async function compress(file){
@@ -115,6 +113,7 @@ function compose(root,{api,admin=false,old=null,name='',done,cancel}){
  };
  picker.onchange=()=>{
   const files=Array.from(picker.files||[]);picker.value='';
+  if(!files.length)return;
   if(files.length+list.length>max)return feedback('الحد الأقصى '+max+' صور في المشاركة الواحدة');
   if(files.some(f=>!f.type.startsWith('image/')||f.type==='image/svg+xml'||f.size>32000000))return feedback('اختر ملفات صور مناسبة لا تتجاوز 32 ميجابايت للصورة');
   list.push(...files.map(file=>({file,preview:URL.createObjectURL(file)})));

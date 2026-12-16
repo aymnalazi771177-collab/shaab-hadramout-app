@@ -16,10 +16,11 @@ function weekStart(){
 }
 async function identity(req,admin,env){
  const auth=req.headers.get('authorization');
- if(!auth?.startsWith('Bearer '))fail(401,'سجّل الدخول أولاً');
+ if(!auth?.startsWith('Bearer ')||auth.length>8192)fail(401,'سجّل الدخول أولاً');
  const path=admin?'/api/auth':'/api/fans';
  const result=await fetch('https://shaab-hadramout.pages.dev'+path,{
   method:'GET',headers:{Authorization:auth,Accept:'application/json'},redirect:'error',cache:'no-store'});
+ if(result.status>=500||result.status===429)fail(503,'تعذر الاتصال بخدمة الحسابات مؤقتاً');
  if(!result.ok)fail(result.status===403?403:401,'تعذر التحقق من الحساب، سجّل الدخول مجدداً');
  const data=await result.json();
  const user=admin?data.admin:data.user;
@@ -31,6 +32,19 @@ async function identity(req,admin,env){
  }
  if(!user.id)fail(401,'سجّل الدخول بحساب المشجع');
  return 'fan:'+user.id;
+}
+async function bounded(req,max){
+ if(!req.body)fail(400,'طلب فارغ');
+ const reader=req.body.getReader(),chunks=[];let length=0;
+ while(true){
+  const {value,done}=await reader.read();if(done)break;
+  length+=value.length;
+  if(length>max){await reader.cancel();fail(413,'حجم الطلب كبير')}
+  chunks.push(value)
+ }
+ const bytes=new Uint8Array(length);let i=0;
+ for(const part of chunks){bytes.set(part,i);i+=part.length}
+ return bytes;
 }
 async function execute(req,env,url,headers){
  const db=env.DB,files=env.PHOTOS;
@@ -44,6 +58,7 @@ async function execute(req,env,url,headers){
  if(get&&route==='ping')return json({ok:true});
  if(get&&route.startsWith('image/')){
   const id=route.slice(6);
+  if(!idPattern.test(id))fail(404,'الصورة غير متاحة');
   const row=await q('SELECT a.status,a.owner FROM photos p JOIN albums a ON a.id=p.album WHERE p.id=?',id).first();
   if(!row)fail(404,'الصورة غير متاحة');
   if(row.status!=='published'){
@@ -70,7 +85,7 @@ async function execute(req,env,url,headers){
  if(route==='upload'){
   if(req.headers.get('content-type')!=='image/jpeg'||+(req.headers.get('content-length')||0)>2600000)fail(400,'اختر صورة مناسبة');
   if(!admin && (await q('SELECT COUNT(*) AS n FROM photos WHERE owner=? AND created>?',me,Date.now()-3600000).first()).n>=40)fail(429,'انتظر قليلاً قبل رفع المزيد من الصور');
-  const data=new Uint8Array(await req.arrayBuffer());
+  const data=await bounded(req,2600000);
   if(data.length>2600000||data.length<64||data[0]!==255||data[1]!==216||data[2]!==255||data.at(-2)!==255||data.at(-1)!==217)fail(400,'ملف الصورة غير صالح');
   const id=crypto.randomUUID();
   await q('INSERT INTO photos(id,owner,created) VALUES(?,?,?)',id,me,Date.now()).run();
@@ -78,11 +93,12 @@ async function execute(req,env,url,headers){
   return json({id});
  }
  if(!req.headers.get('content-type')?.includes('application/json'))fail(415,'تحقق من البيانات');
- const raw=await req.text();if(raw.length>32000)fail(413,'حجم الطلب كبير');
+ const raw=new TextDecoder().decode(await bounded(req,32000));
  let b;try{b=JSON.parse(raw)}catch{fail(400,'تحقق من البيانات')}
- if(!b||typeof b!=='object')fail(400,'تحقق من البيانات');
+ if(!b||typeof b!=='object'||Array.isArray(b)||(b.id&&!idPattern.test(b.id)))fail(400,'تحقق من البيانات');
  if(route==='like'||route==='winner'){
   if(route==='winner'&&!admin||route==='like'&&admin)fail(403,'غير مسموح');
+  if(route==='like'&&typeof b.active!=='boolean')fail(400,'تحقق من الإعجاب');
   if(!idPattern.test(b.photo))fail(400,'اختر صورة');
   const p=await q("SELECT a.id,a.title,a.city FROM photos p JOIN albums a ON a.id=p.album WHERE p.id=? AND a.status='published'",b.photo).first();
   if(!p)fail(404,'اختر صورة منشورة');
@@ -99,14 +115,15 @@ async function execute(req,env,url,headers){
  if(old&&old.rev!==b.rev)fail(409,'تغيّر الألبوم. حدّث القائمة ثم أعد المحاولة');
  const batch=[];
  // D1 batch is atomic. A failed check rolls the whole edit back, including image links.
- const requireChanges=n=>{batch.push(q('INSERT INTO version_guard(valid) VALUES(changes()=?)',n),q('DELETE FROM version_guard'))};
+ // Check the exact revision inside the transaction. No connection-local changes() state.
+ const guard=(sql,...args)=>batch.push(q('INSERT INTO version_guard(valid) SELECT ('+sql+')',...args),q('DELETE FROM version_guard'));
+ if(old)guard('EXISTS(SELECT 1 FROM albums WHERE id=? AND rev=?)',old.id,old.rev);
  if(route==='moderate'&&old){
   if(!['published','rejected','hidden'].includes(b.status)||b.status==='rejected'&&old.source!=='fans')fail(400,'حالة غير صالحة');
   const reason=b.status==='rejected'?field(b.reason,250,true):'';
   batch.push(q('UPDATE albums SET status=?,reason=?,rev=rev+1 WHERE id=? AND rev=?',b.status,reason,b.id,b.rev));
-  requireChanges(1);
  }else if(route==='delete'&&old){
-  batch.push(q('UPDATE photos SET retired=1 WHERE album=?',b.id),q('DELETE FROM albums WHERE id=? AND rev=?',b.id,b.rev));requireChanges(1);
+  batch.push(q('UPDATE photos SET retired=1 WHERE album=?',b.id),q('DELETE FROM albums WHERE id=? AND rev=?',b.id,b.rev));
  }else if(route==='save'){
   const ids=b.photos;
   const max=admin&&old?.source!=='fans'?150:5;
@@ -117,15 +134,18 @@ async function execute(req,env,url,headers){
   const valid=await q('SELECT COUNT(*) n FROM photos WHERE retired=0 AND id IN (SELECT value FROM json_each(?)) AND (album=? OR (album IS NULL AND owner=?))',list,id,me).first();
   if(valid.n!==ids.length)fail(403,'الصور غير متاحة لهذا الألبوم');
   if(old){
-   batch.push(q('UPDATE albums SET title=?,city=?,caption=?,cover=?,rev=rev+1 WHERE id=? AND rev=?',title,city,caption,b.cover,id,b.rev));requireChanges(1);
+   batch.push(q('UPDATE albums SET title=?,city=?,caption=?,cover=?,rev=rev+1 WHERE id=? AND rev=?',title,city,caption,b.cover,id,b.rev));
    batch.push(q('UPDATE photos SET retired=1,album=NULL WHERE album=? AND id NOT IN (SELECT value FROM json_each(?))',id,list));
   }else{
    batch.push(q('INSERT INTO albums(id,owner,source,title,city,caption,cover,status,created,consent) VALUES(?,?,?,?,?,?,?,?,?,?)',id,me,admin?'club':'fans',title,city,caption,b.cover,admin?'published':'pending',Date.now(),admin?0:1));
   }
   batch.push(q('UPDATE photos SET album=?,position=(SELECT key FROM json_each(?) WHERE value=photos.id) WHERE id IN (SELECT value FROM json_each(?)) AND retired=0 AND (album=? OR (album IS NULL AND owner=?))',id,list,list,id,me));
-  requireChanges(ids.length);
+  guard('SELECT COUNT(*)=? FROM photos WHERE album=? AND retired=0 AND id IN (SELECT value FROM json_each(?))',ids.length,id,list);
  }else fail(400,'طلب غير صالح');
- await db.batch(batch);
+ try{await db.batch(batch)}catch(e){
+  if(/CHECK constraint/i.test(e.message))fail(409,'تغيّر الألبوم. حدّث القائمة ثم أعد المحاولة');
+  throw e;
+ }
  return json({ok:true});
 }
 export default {
@@ -137,11 +157,10 @@ export default {
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'GET, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type, Authorization, X-Madraj-Role','Access-Control-Max-Age':'7200'}});
   try{
    if(url.pathname.startsWith(ROOT))return await execute(req,env,url,headers);
-   if(env.ASSETS)return env.ASSETS.fetch(req);
    return new Response(null,{status:404});
   }catch(e){
-   const status=e.status||500;
-   return Response.json({message:e.status?e.message:'تعذّر إكمال الطلب، حدّث الصفحة وحاول مجدداً'},{status,headers});
+   const status=Number.isInteger(e.status)&&e.status>=400&&e.status<500?e.status:500;
+   return Response.json({message:status<500?e.message:'تعذّر إكمال الطلب، حدّث الصفحة وحاول مجدداً'},{status,headers});
   }
  },
  async scheduled(event,env){

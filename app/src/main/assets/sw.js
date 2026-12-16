@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v32';
+const CACHE_NAME = 'shaab-hadramout-v33-madraj';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -31,6 +31,10 @@ const ASSETS = [
   'index.html',
   'css/style.css',
   'js/app.js',
+  'css/madraj.css?v=madraj-live-1',
+  'js/madraj-common.js?v=madraj-live-1',
+  'js/madraj.js?v=madraj-live-1',
+  'js/app.js?v=madraj-live-1',
   'manifest.json'
 ];
 
@@ -59,6 +63,23 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || request.headers.has('Authorization') || new URL(request.url).pathname.startsWith('/v1/madraj/')) return;
 
+  // Pick up dashboard and app updates on first visit, with a fallback for the offline app.
+  const url = new URL(request.url);
+  if (url.origin === self.location.origin && request.mode === 'navigate' &&
+      (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'))) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request, { cache: 'no-cache' });
+        if (response.ok) await cache.put(request, response.clone()).catch(() => {});
+        return response;
+      } catch {
+        return await cache.match(request) || (!url.pathname.includes('/admin/') && await cache.match('index.html')) ||
+          new Response('غير متصل بالإنترنت', {status:503});
+      }
+    })());
+    return;
+  }
   // Keep images, video posters, and audio files that the user has already opened.
   if (request.destination === 'image' || request.destination === 'video' || request.destination === 'audio') {
     const refreshMedia = caches.open(MEDIA_CACHE).then((cache) =>

@@ -5,7 +5,19 @@ const root=document.getElementById('madrajAdmin');
 let api,rows=[],current='all',selected='',editor,version=0,saving=false;
 const find=id=>rows.find(a=>a.id===id);
 function leave(){version++;editor?.close();editor=null;api?.release();rows=[];selected='';root.replaceChildren()}
-function open(token){leave();api=client(true,token);current='all';refresh()}
+function open(token){
+ leave();
+ const transport=client(true,token);
+ api={...transport,async call(path,...args){
+  const result=await transport.call(path,...args);
+  if(path==='save'||path==='delete'){
+   try{localStorage.setItem('shaab-madraj-storage-refresh',String(Date.now()))}catch{}
+   if(result.cleanupPending)alert('تم حفظ التغيير. لم يكتمل حذف الملفات من التخزين بعد، وستُعاد المحاولة تلقائياً.');
+  }
+  return result;
+ }};
+ current='all';refresh();
+}
 async function refresh(){
  const n=++version;
  root.innerHTML='<div class="mj-box">جارٍ تحميل المشاركات…</div>';
@@ -51,6 +63,12 @@ function edit(a){
  editor=compose(root.querySelector('#mjEdit'),{api,admin:true,old:a,
   cancel(){editor.close();editor=null;if(a)inspect(a);else draw()},
   done(){editor.close();editor=null;current='all';refresh()}});
+ if(a){
+  const note=document.createElement('p');
+  note.className='mj-small';
+  note.textContent='عند حفظ التعديل تُحذف الصور التي أزلتها نهائياً من التخزين.';
+  root.querySelector('#mjComposer').prepend(note);
+ }
  window.scrollTo(0,0);
 }
 async function click(e){
@@ -78,7 +96,7 @@ async function click(e){
   if(!confirm('تأكيد اختيار هذه الصورة لمشجع الأسبوع؟'))return;
   path='winner';body={photo:a.photos[Number(d.star)].id,name,city}
  }else if(op==='delete'){
-  if(!confirm('حذف هذا الألبوم وكل صوره من المدرج؟'))return;
+  if(!confirm('حذف الألبوم وجميع صوره نهائياً من المدرج والتخزين؟'))return;
   path='delete';
  }else if(['published','hidden','rejected'].includes(op)){
   if(op==='rejected'){body.reason=prompt('اكتب سبب الرفض للمشجع');if(!body.reason?.trim())return}

@@ -6,9 +6,14 @@ const sql=new DatabaseSync(':memory:');
 sql.exec(fs.readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
 const objects=new Map();
 const env={
- DB:{prepare(q){let args=[];const s=sql.prepare(q);return{bind(...a){args=a;return this},first(){return s.get(...args)},all(){return{results:s.all(...args)}},run(){return s.run(...args)}}},
- batch(jobs){sql.exec('BEGIN');try{jobs.forEach(j=>j.run());sql.exec('COMMIT')}catch(e){sql.exec('ROLLBACK');throw e}}},
- PHOTOS:{async put(k,b){objects.set(k,b)},async get(k){return objects.has(k)?{body:objects.get(k)}:null},async delete(k){objects.delete(k)}}
+ DB:{prepare(q){let args=[];const s=sql.prepare(q);return{bind(...a){args=a;return this},first(){return s.get(...args)},all(){return{results:s.all(...args),meta:{size_after:65536}}},run(){return s.run(...args)}}},
+ batch(jobs){sql.exec('BEGIN');try{const out=jobs.map(j=>j.all());sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}},
+ PHOTOS:{async put(k,b){objects.set(k,b)},async get(k){return objects.has(k)?{body:objects.get(k)}:null},async delete(keys){for(const k of [keys].flat())objects.delete(k)},
+ async list({prefix,cursor}){
+  const matching=Array.from(objects,([key,b])=>({key,size:b.length})).filter(o=>o.key.startsWith(prefix));
+  const start=Number(cursor||0),end=start+4;
+  return {objects:matching.slice(start,end),truncated:end<matching.length,cursor:String(end)}
+ }}
 };
 globalThis.fetch=async (url,opts)=>{
  assert.equal(opts.redirect,'manual','Cloudflare must not follow account redirects');
@@ -17,11 +22,11 @@ globalThis.fetch=async (url,opts)=>{
  if(token==='moved')return Response.redirect('https://example.invalid/',302);
  if(token==='offline')throw Error('network');
  if(token==='invalid-json')return new Response('unavailable');
- if(url.endsWith('/api/auth')&&['manager','reader'].includes(token))return Response.json({success:true,admin:{id:11,permissions:token==='manager'?['media']:['news']}});
+ if(url.endsWith('/api/auth')&&['manager','reader','storage','owner'].includes(token))return Response.json({success:true,admin:{id:11,owner:token==='owner',permissions:token==='manager'?['media']:token==='storage'?['admins']:['news']}});
  if(url.endsWith('/api/fans')&&['a','b'].includes(token))return Response.json({success:true,user:{id:token}});
  return new Response(null,{status:401});
 };
-async function call(route,token,body,expected=200,admin=['manager','reader'].includes(token)){
+async function call(route,token,body,expected=200,admin=['manager','reader','storage','owner'].includes(token)){
  const h={Origin:'https://aymnalazi771177-collab.github.io'};
  if(token)h.Authorization='Bearer '+token;if(admin)h['X-Madraj-Role']='admin';
  const options={method:body?'POST':'GET',headers:h};
@@ -43,7 +48,21 @@ for(const name of ['moved','offline','invalid-json']){
 }
 await call('upload',null,photo,401);await call('feed','reader',undefined,403);
 await call('upload','a',new Uint8Array(64),400);
+for(const role of ['reader','manager','a'])await call('storage-usage',role,undefined,403);
+await call('storage-usage',null,undefined,401,true);
+await call('feed','storage',undefined,403);
+async function usage(who='storage'){
+ let objects=0,bytes=0,cursor='',pending;
+ do{
+  const r=await call('storage-usage'+(cursor?'?cursor='+cursor:''),who);
+  if(!cursor){assert.equal(r.d1Bytes,65536);pending=r.pendingCleanup}
+  bytes+=r.bytes;objects+=r.objects;cursor=r.nextCursor;
+ }while(cursor);
+ return {objects,bytes,pending};
+}
+assert.equal((await usage('owner')).objects,0);
 const ids=await upload('a',6);
+assert.deepEqual(await usage(),{objects:6,bytes:photo.length*6,pending:0});
 await call('save','a',form(ids),400);
 const draft=form(ids.slice(0,5));
 await call('save','b',draft,403);
@@ -82,11 +101,34 @@ await call('save','manager',{...form(list),id:club.id,rev:club.rev,cover:list[3]
 const updated=(await feed()).albums.find(a=>a.source==='club');
 assert.deepEqual(updated.photos.map(p=>p.id),list);assert.equal(updated.cover,list[3]);
 await call(img(many[0]),null,undefined,404);
+assert(!objects.has('stand/'+many[0]));
+assert.equal((await usage()).objects,62);
+await call('delete','manager',{id:club.id,rev:1},409);
+assert.equal((await usage()).objects,62);
 await call('moderate','manager',{...mod,rev:2,status:'hidden'});
 assert.equal((await feed()).winners.length,0);
 await call('delete','manager',{id:club.id,rev:2});
 assert.equal((await feed()).albums.length,0);
+assert.equal(objects.size,6,'immediate removal of all 56 club files');
+assert.equal((await usage()).objects,6);
+for(const id of ids)assert(objects.has('stand/'+id),'hidden and rejected fan uploads preserved');
+const keep=await upload('manager',1);
+const d=env.PHOTOS.delete;
+env.PHOTOS.delete=async()=>{throw Error('R2 offline')};
+const failure=await call('delete','manager',{id:row.id,rev:3});
+assert.equal(failure.cleanupPending,true);
+assert.deepEqual(await usage(),{objects:7,bytes:photo.length*7,pending:5});
+await call('save','a',form([ids[1]]),403);
+env.PHOTOS.delete=d;
 await worker.scheduled({},env);
-assert.equal(objects.size,6);
+assert.deepEqual(await usage(),{objects:2,bytes:photo.length*2,pending:0});
+assert(objects.has('stand/'+keep[0])&&objects.has('stand/'+ids[5]));
+assert.equal(sql.prepare('SELECT count(*) AS c FROM hearts').get().c,0);
+assert.equal(sql.prepare('SELECT count(*) AS c FROM winners').get().c,0);
+sql.prepare('UPDATE photos SET created=0 WHERE id=?').run(keep[0]);
+await worker.scheduled({},env);
+assert.equal((await usage()).objects,1);
+assert(objects.has('stand/'+ids[5]));
+console.log('PASS immediate single and bulk R2 deletion, delayed retry, stale edits, orphan grace period, privacy, storage pagination, independent roles');
 console.log('PASS: account separation, roles, consent, pending protection, two submissions, 1/5/6, direct 55, edit 56, remove, order, cover, likes, weekly photo, rejection, hiding, deletion, stale revisions and cleanup.');
 

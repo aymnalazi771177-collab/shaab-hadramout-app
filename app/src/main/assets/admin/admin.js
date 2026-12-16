@@ -336,51 +336,81 @@ closeEditor();toast("تم حفظ البيانات بنجاح");await loadSection
 function closeEditor(){$("modal").classList.remove("open");$("editorForm").reset()}
 async function deleteItem(id){if(!confirm("هل تريد حذف هذا العنصر نهائياً؟"))return;const cfg=configs[current];try{const url=cfg.endpoint+(cfg.endpoint.includes("?")?"&":"?")+"id="+encodeURIComponent(id);const result=await api(url,{method:"DELETE"});if(current==="news"&&result?.mediaCleanup){const cleanup=result.mediaCleanup;const held=cleanup.results?.find(item=>item.status==="kept");toast(cleanup.error?"حُذف الخبر، لكن تعذر حذف الصورة من التخزين: "+cleanup.error:held?"حُذف الخبر؛ الصورة محفوظة لأنها مستخدمة في "+held.reference.table+"."+held.reference.column:"تم حذف الخبر والصور من التخزين: "+cleanup.deleted+" ملف");}else{toast("تم الحذف بنجاح")}await loadSection(current);loadStats()}catch(e){toast(e.message)}}
 async function loadStats(){const targets=[["statNews","/api/news","news"],["statMatches","/api/matches","matches"],["statPlayers","/api/players","players"],["statMedia","/api/gallery","media"]];await Promise.all(targets.map(async([id,path,key])=>{try{const d=await api(path);const el=$(id);if(el)el.textContent=(d[key]||[]).length}catch{const el=$(id);if(el)el.textContent="—"}}))}
-function formatStorageGB(bytes){const gb=bytes/1000000000;return gb.toLocaleString("en-US",{maximumFractionDigits:2})+" GB"}
-function formatStorageDetail(bytes){const value=Number(bytes)||0;return value>=1000000000?(value/1000000000).toLocaleString("en-US",{maximumFractionDigits:2})+" GB":(value/1000000).toLocaleString("en-US",{maximumFractionDigits:2})+" MB"}
-async function loadStorageUsage(){
- const usedEl=$("storageUsed"),objectsEl=$("storageObjects"),remainingEl=$("storageRemaining"),percentEl=$("storagePercent"),meterEl=$("storageMeter"),statusEl=$("storageStatus"),updatedEl=$("storageUpdated"),d1El=$("storageD1Used"),combinedEl=$("storageCombinedUsed"),combinedRemainingEl=$("storageCombinedRemaining");
- if(!usedEl)return;
- $("refreshStorage").disabled=true;
- statusEl.textContent="يتم قراءة الملفات من R2... قد يستغرق ذلك وقتاً إذا كان عدد الملفات كبيراً.";
- usedEl.textContent="جارٍ الحساب";
- objectsEl.textContent="—";remainingEl.textContent="—";percentEl.textContent="جارٍ القياس";meterEl.style.width="0%";
- let cursor="",totalBytes=0,totalObjects=0,pages=0,d1Bytes=null;
- try{
-  do{
-   const path="/api/storage-usage"+(cursor?"?cursor="+encodeURIComponent(cursor):"");
-   const data=await api(path);
-   totalBytes+=Number(data.bytes||0);
-   totalObjects+=Number(data.objects||0);
-   if(data.d1Bytes!==undefined&&data.d1Bytes!==null)d1Bytes=Number(data.d1Bytes);
-   cursor=data.nextCursor||"";
-   pages++;
-   const currentGB=totalBytes/1000000000;
-   usedEl.textContent=formatStorageGB(totalBytes);
-   objectsEl.textContent=totalObjects.toLocaleString("en-US");
-   percentEl.textContent=Math.min(100,currentGB/10*100).toFixed(1)+"% من الحد المجاني";
-   meterEl.style.width=Math.min(100,currentGB/10*100)+"%";
-   remainingEl.textContent="المتبقي تقريباً "+formatStorageGB(Math.max(0,10*1000000000-totalBytes));
-   statusEl.textContent=cursor?"تم حساب دفعة "+pages+"؛ جارٍ استكمال بقية الملفات...":"اكتمل فحص جميع الملفات المخزنة.";
-  }while(cursor);
-  const currentGB=totalBytes/1000000000;
-  if(d1Bytes!==null&&Number.isFinite(d1Bytes)){
-   if(d1El)d1El.textContent=formatStorageDetail(d1Bytes);
-   if(combinedEl)combinedEl.textContent=formatStorageDetail(totalBytes+d1Bytes);
-   if(combinedRemainingEl)combinedRemainingEl.textContent=formatStorageDetail(Math.max(0,10*1000000000-totalBytes-d1Bytes));
-  }else{
-   if(d1El)d1El.textContent="غير متاح";
-   if(combinedEl)combinedEl.textContent="غير مكتمل";
-   if(combinedRemainingEl)combinedRemainingEl.textContent="غير متاح";
-  }
-  meterEl.classList.toggle("over-limit",currentGB>10);
-  statusEl.textContent=currentGB>10?"الاستخدام الحالي يتجاوز مقدار التخزين المجاني؛ راجع متوسط التخزين والفاتورة في Cloudflare.":"تم حساب جميع الملفات بنجاح. هذا قياس لحظي وليس متوسط الفوترة الشهري.";
-  updatedEl.textContent=new Intl.DateTimeFormat("ar-YE",{dateStyle:"short",timeStyle:"short"}).format(new Date());
- }catch(error){
-  statusEl.textContent="تعذر جلب بيانات التخزين: "+error.message;
-  usedEl.textContent="غير متاح";
- }finally{$("refreshStorage").disabled=false}
+function storageNumber(n){return n.toLocaleString('en-US')}
+function formatStorageDetail(n){
+ const [scale,unit]=n>=1e9?[1e9,'GB']:n<10000&&n>0?[1000,'KB']:[1e6,'MB'];
+ return (n/scale).toLocaleString('en-US',{maximumFractionDigits:2})+' '+unit;
 }
+async function readStoragePages(get,session){
+ const result={bytes:0,objects:0,d1Bytes:null,pending:0};
+ const seen=new Set();
+ let cursor='';
+ do{
+  if(token()!==session||current!=='storage')throw Error('cancelled');
+  const data=await get('storage-usage'+(cursor?'?cursor='+encodeURIComponent(cursor):''));
+  for(const key of ['bytes','objects']){
+   if(data?.[key]==null||!Number.isSafeInteger(Number(data[key]))||Number(data[key])<0)throw Error('incomplete');
+   result[key]+=Number(data[key]);
+  }
+  const size=Number(data.d1Bytes);
+  if(Number.isSafeInteger(size)&&size>0)result.d1Bytes=size;
+  if(data.pendingCleanup>0)result.pending=Number(data.pendingCleanup);
+  cursor=data.nextCursor||'';
+  if(cursor&&seen.has(cursor))throw Error('cursor');
+  seen.add(cursor);
+ }while(cursor);
+ return result;
+}
+let storageSequence=0;
+async function loadStorageUsage(){
+ if(current!=='storage'||!token()||!$('storageUsed'))return;
+ const generation=++storageSequence,session=token();
+ const button=$('refreshStorage'),status=$('storageStatus');
+ button.disabled=true;
+ status.textContent='جارٍ قراءة ملفات النادي ومدرج النوارس…';
+ try{
+  const [club,stand]=await Promise.allSettled([
+   readStoragePages(path=>api('/api/'+path),session),
+   readStoragePages(path=>window.MadrajTools.client(true,token).call(path),session)
+  ]);
+  if(generation!==storageSequence||session!==token()||current!=='storage')return;
+  const x=club.value,y=stand.value;
+  for(const [name,data] of [['Club',x],['Madraj',y]]){
+   $('storage'+name+'Bytes').textContent=data?formatStorageDetail(data.bytes):'غير متاح';
+   $('storage'+name+'Detail').textContent=data?storageNumber(data.objects)+' ملف · '+storageNumber(data.bytes)+' بايت':'تعذّرت قراءة الملفات';
+   $('storage'+name+'DB').textContent='قاعدة البيانات D1 · '+(data?.d1Bytes!=null?formatStorageDetail(data.d1Bytes):'غير متاح');
+  }
+  const pending=$('storageMadrajPending');
+  pending.hidden=!y?.pending;
+  pending.textContent=y?.pending?'بانتظار إتمام الحذف · '+storageNumber(y.pending):'';
+  const complete=!!x&&!!y;
+  const sum=complete?x.bytes+y.bytes:null;
+  const d1=x?.d1Bytes!=null&&y?.d1Bytes!=null?x.d1Bytes+y.d1Bytes:null;
+  const capacity=10e9;
+  const ratio=sum/capacity*100;
+  $('storageUsed').textContent=complete?formatStorageDetail(sum):'غير مكتمل';
+  $('storageObjects').textContent=complete?storageNumber(x.objects+y.objects):'غير مكتمل';
+  $('storagePercent').textContent=complete?ratio.toFixed(2)+'% من الحد المجاني':'—';
+  $('storageMeter').style.width=Math.min(100,ratio)+'%';
+  $('storageMeter').classList.toggle('over-limit',sum>capacity);
+  $('storageRemaining').textContent=complete?'المتبقي تقريباً '+formatStorageDetail(Math.max(0,capacity-sum)):'—';
+  $('storageD1Used').textContent=d1!==null?formatStorageDetail(d1):'غير مكتمل';
+  $('storageCombinedUsed').textContent=d1!==null?formatStorageDetail(sum+d1):'غير مكتمل';
+  $('storageCombinedRemaining').textContent=d1!==null?formatStorageDetail(Math.max(0,capacity-sum-d1)):'غير متاح';
+  $('storageUpdated').textContent=complete?new Intl.DateTimeFormat('ar-YE',{dateStyle:'short',timeStyle:'short'}).format(new Date()):'—';
+  if(!complete){
+   const missing=!x&&!y?'المخزنين':!x?'مخزن النادي':'مخزن مدرج النوارس';
+   status.textContent='تعذّرت قراءة '+missing+'. الإجمالي غير مكتمل. اضغط على تحديث البيانات لإعادة المحاولة.';
+  }else if(d1===null)status.textContent='اكتمل حساب الملفات، وتعذّر حساب حجم قواعد البيانات بالكامل.';
+  else if(sum>capacity)status.textContent='حجم الملفات يتجاوز 10 GB. راجع متوسط التخزين في Cloudflare.';
+  else status.textContent='تم حساب ملفات النادي والمدرج. هذا قياس لحظي للحجم المخزّن.';
+ }finally{if(generation===storageSequence)button.disabled=false}
+}
+function syncStorage(){
+ if(current==='storage'&&!document.hidden&&token())loadStorageUsage();
+}
+window.addEventListener('storage',e=>{if(e.key==='shaab-madraj-storage-refresh')syncStorage()});
+document.addEventListener('visibilitychange',syncStorage);
 async function authenticate(){const t=token();if(!t)return false;try{const d=await api("/api/auth");admin=d.admin||{};return true}catch{sessionStorage.removeItem(TOKEN_KEY);admin=null;return false}}
 function applyPermissions(){const p=admin?.permissions||[];const owner=admin?.owner===true||admin?.username==="owner"||Number(admin?.id)===0||p.includes("*");document.querySelectorAll('.nav[data-view], .quick [data-view="madraj"]').forEach(b=>{const key=b.dataset.view;if(key==="overview")return;const perm=permissionMap[key]||key;b.hidden=!owner&&!p.includes(perm)});$("userLabel").textContent=admin?.display_name||"مدير النظام";$("profileInitial").textContent=(admin?.display_name||"م").trim().charAt(0)||"م";$("loginAction").textContent="تسجيل الخروج";const first=document.querySelector('.nav[data-view]:not([hidden])');if(!document.querySelector('.nav[data-view="'+current+'"]:not([hidden])'))showView(first?.dataset.view||"overview")}
 async function start(){if(await authenticate()){applyPermissions();$("loginOverlay").classList.remove("open");if(location.hash==="#madraj"){if(!document.querySelector('.nav[data-view="madraj"]').hidden)showView("madraj");else toast("يتطلب المدرج صلاحية الألبومات")}else loadStats()}else{$("loginOverlay").classList.add("open");$("loginAction").textContent="تسجيل الدخول"}}

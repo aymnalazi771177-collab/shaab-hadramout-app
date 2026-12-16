@@ -9,28 +9,32 @@
 <section id="madrajAdmin" class="view mj"></section><section id="generic" class="view"><div class="section-title generic-title"><div><h2 id="sectionName">الأخبار والتقارير</h2><p id="sectionDesc">إدارة محتوى هذا القسم والتحكم بما يظهر في التطبيق.</p></div><button class="add" id="add">＋ إضافة جديد</button></div><div class="notice" id="sectionNotice"><b>إدارة محتوى القسم</b><p>يتم تحميل المحتوى من قاعدة بيانات النادي مباشرة.</p></div><div class="notice tournament-tools" id="tournamentTools" hidden><b>إدارة البطولات</b><div class="tournament-controls"><select id="tournamentSelect" aria-label="اختر البطولة"></select><button type="button" class="add" id="createTournament">＋ إنشاء بطولة</button><button type="button" class="cancel-btn" id="renameTournament">تعديل الاسم</button></div><small>اختر بطولة لإدارة جدول ترتيب فرقها، أو أنشئ بطولة جديدة باسمها.</small></div><div class="tools"><input id="search" placeholder="⌕　 ابحث في محتويات القسم..."><button id="filter">☷ تصفية</button></div><div class="table"><div class="table-head"><b id="tableName">قائمة المحتوى</b><small id="recordCount">جارٍ التحميل...</small></div><div class="records-wrap" id="recordsWrap"><div class="empty" id="emptyState">جارٍ تحميل البيانات...</div></div></div></section>
 <section id="storage" class="view">
   <div class="section-title generic-title">
-    <div><h2>إدارة مساحة التخزين</h2><p>متابعة الاستخدام الفعلي لمساحة Cloudflare R2 المجانية.</p></div>
+    <div><h2>إدارة مساحة التخزين</h2><p>ملفات النادي ومدرج النوارس وقاعدتا البيانات.</p></div>
     <button class="add" id="refreshStorage" type="button">↻ تحديث البيانات</button>
   </div>
   <div class="notice"><b>الخطة المجانية في R2</b><p>تشمل 10 جيجابايت-شهر من التخزين المجاني. الأرقام أدناه لقطة لحجم الملفات المخزنة حالياً؛ الفوترة تعتمد على متوسط التخزين خلال الشهر، وليست رصيداً يتجدد.</p></div>
   <div class="storage-overview">
     <article class="storage-main-card">
-      <div class="storage-card-label">حجم الملفات المخزنة حالياً</div>
+      <div class="storage-card-label">إجمالي ملفات النادي ومدرج النوارس في R2</div>
       <div class="storage-total"><strong id="storageUsed">—</strong><span>/ 10 GB مجانية شهرياً</span></div>
       <div class="storage-meter"><span id="storageMeter"></span></div>
       <div class="storage-meter-labels"><span id="storagePercent">جارٍ القياس...</span><span id="storageRemaining">—</span></div>
       <small id="storageStatus" class="storage-status">يتم حساب حجم الملفات من مساحة R2...</small>
     </article>
-    <article class="storage-stat-card"><span>عدد الملفات</span><strong id="storageObjects">—</strong><small>ملفات وصور وفيديوهات</small></article>
+    <article class="storage-stat-card"><span>عدد الملفات</span><strong id="storageObjects">—</strong><small>يشمل ملفات مدرج النوارس</small></article>
     <article class="storage-stat-card"><span>آخر تحديث</span><strong id="storageUpdated">—</strong><small>وقت قراءة مساحة التخزين</small></article>
   </div>
   <div class="storage-overview storage-database-overview">
-    <article class="storage-stat-card"><span>مساحة قاعدة البيانات D1</span><strong id="storageD1Used">جارٍ القياس...</strong><small>الحجم الفعلي لقاعدة بيانات النادي</small></article>
-    <article class="storage-stat-card"><span>الإجمالي المستهلك R2 + D1</span><strong id="storageCombinedUsed">جارٍ الحساب...</strong><small>مجموع مساحة الملفات وقاعدة البيانات</small></article>
+    <article class="storage-stat-card"><span>ملفات النادي دون المدرج</span><strong id="storageClubBytes" dir="ltr">—</strong><small id="storageClubDetail">—</small><small id="storageClubDB">—</small></article>
+    <article class="storage-stat-card"><span>مدرج النوارس</span><strong id="storageMadrajBytes" dir="ltr">—</strong><small id="storageMadrajDetail">—</small><small id="storageMadrajDB">—</small><small id="storageMadrajPending" hidden></small></article>
   </div>
   <div class="storage-overview storage-database-overview">
-    <article class="storage-stat-card storage-remaining-card"><span>المساحة المتبقية من الإجمالي</span><strong id="storageCombinedRemaining">جارٍ الحساب...</strong><small>من سعة 10 GB بعد خصم إجمالي R2 + D1</small></article>
+    <article class="storage-stat-card"><span>إجمالي قواعد البيانات D1</span><strong id="storageD1Used" dir="ltr">جارٍ القياس...</strong><small>قاعدة النادي وقاعدة مدرج النوارس</small></article>
+    <article class="storage-stat-card"><span>الإجمالي المستهلك R2 + D1</span><strong id="storageCombinedUsed" dir="ltr">جارٍ الحساب...</strong><small>مجموع مساحة الملفات وقاعدة البيانات</small></article>
   </div>
-  <div class="notice storage-note"><b>ملاحظات مهمة</b><p>المشاهدة والتنزيل لا يضيفان حجماً إلى التخزين. حذف المحتوى يستعيد المساحة فقط بعد حذف ملفه فعلياً من R2. إذا زاد عدد الملفات كثيراً، سيحسب النظام الملفات على دفعات حتى يكتمل الإجمالي.</p></div>
+  <div class="storage-overview storage-database-overview">
+    <article class="storage-stat-card storage-remaining-card"><span>المتبقي التقديري من 10 GB عند جمع R2 وD1</span><strong id="storageCombinedRemaining" dir="ltr">جارٍ الحساب...</strong><small>للمقارنة فقط. يظهر المتبقي من مساحة R2 في أعلى الصفحة دون خصم D1.</small></article>
+  </div>
+  <div class="notice storage-note"><b>ملاحظات مهمة</b><p>يشمل العدّ جميع الملفات المخزنة، حتى الصور المخفية وقيد المراجعة والملفات المؤقتة. إخفاء الألبوم يحفظ صوره. عند الحذف النهائي تُستعاد المساحة بعد إزالة الملفات من R2. تتحدّث الأرقام كل 30 ثانية أثناء عرض الصفحة.</p></div>
 </section></div><footer>نادي شعب حضرموت الرياضي　•　لوحة الإدارة المستقلة</footer></main></div><div class="modal-bg" id="modal"><div class="modal editor-modal"><button id="close" type="button">×</button><i>＋</i><h3 id="modalTitle">إضافة محتوى</h3><form id="editorForm"><div id="formFields"></div><div class="modal-actions"><button class="add" id="saveItem" type="submit">حفظ البيانات</button><button class="cancel-btn" id="cancelEditor" type="button">إلغاء</button></div></form></div></div>
-<div class="login-overlay" id="loginOverlay"><div class="login-card"><div class="login-logo"><img src="../images/logo.png" alt=""></div><h2>تسجيل دخول الإدارة</h2><p>أدخل بيانات حساب المدير أو رمز المالك.</p><form id="loginForm"><label>اسم المستخدم <small>(اتركه فارغاً لحساب المالك)</small></label><input id="loginUsername" autocomplete="username" placeholder="اسم المستخدم"><label>كلمة المرور أو رمز المالك</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور"><button class="add" type="submit">دخول إلى لوحة التحكم</button><p id="loginError" class="login-error"></p></form></div></div><div id="toast"></div><script src="../js/madraj-common.js?v=madraj-live-1"></script><script src="madraj-admin.js?v=madraj-live-1"></script><script src="admin.js?v=madraj-card-1"></script></body></html>
+<div class="login-overlay" id="loginOverlay"><div class="login-card"><div class="login-logo"><img src="../images/logo.png" alt=""></div><h2>تسجيل دخول الإدارة</h2><p>أدخل بيانات حساب المدير أو رمز المالك.</p><form id="loginForm"><label>اسم المستخدم <small>(اتركه فارغاً لحساب المالك)</small></label><input id="loginUsername" autocomplete="username" placeholder="اسم المستخدم"><label>كلمة المرور أو رمز المالك</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور"><button class="add" type="submit">دخول إلى لوحة التحكم</button><p id="loginError" class="login-error"></p></form></div></div><div id="toast"></div><script src="../js/madraj-common.js?v=madraj-live-1"></script><script src="madraj-admin.js?v=storage-1"></script><script src="admin.js?v=storage-1"></script></body></html>

@@ -15,7 +15,7 @@ function weekStart(){
  d.setUTCDate(d.getUTCDate()-d.getUTCDay());
  return d.toISOString().slice(0,10);
 }
-async function identity(req,admin,env){
+async function identity(req,admin,env,permission='media'){
  const auth=req.headers.get('authorization');
  if(!auth?.startsWith('Bearer ')||auth.length>8192)fail(401,'سجّل الدخول أولاً');
  const path=admin?'/api/auth':'/api/fans';
@@ -36,7 +36,7 @@ async function identity(req,admin,env){
  if(data.success===false||!user)fail(401,'انتهت الجلسة');
  if(admin){
   const perms=Array.isArray(user.permissions)?user.permissions:[];
-  if(!(user.owner===true||user.username==='owner'||user.id===0||user.id==='0'||perms.includes('*')||perms.includes('media')))fail(403,'تحتاج إلى صلاحية إدارة الألبومات');
+  if(!(user.owner===true||user.username==='owner'||user.id===0||user.id==='0'||perms.includes('*')||perms.includes(permission)))fail(403,permission==='admins'?'تحتاج إلى صلاحية إدارة التخزين':'تحتاج إلى صلاحية إدارة الألبومات');
   return 'admin:'+String(user.id??user.username??'owner');
  }
  if(!user.id)fail(401,'سجّل الدخول بحساب المشجع');
@@ -55,6 +55,28 @@ async function bounded(req,max){
  for(const part of chunks){bytes.set(part,i);i+=part.length}
  return bytes;
 }
+// IDs come only from committed UPDATE ... RETURNING rows. A retired image
+// cannot be reattached. Keep its row until R2 has acknowledged deletion.
+async function purgeRetired(env,rows){
+ if(!rows.length)return;
+ const ids=rows.map(row=>row.id);
+ await env.PHOTOS.delete(ids.map(id=>'stand/'+id));
+ await env.DB.prepare('DELETE FROM photos WHERE retired=1 AND album IS NULL AND id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).run();
+}
+async function storageUsage(env,url){
+ const cursor=url.searchParams.get('cursor')||undefined;
+ if(cursor&&cursor.length>4096)fail(400,'مؤشر القراءة غير صالح');
+ const page=await env.PHOTOS.list({prefix:'stand/',limit:1000,cursor});
+ const usage={objects:page.objects.length,bytes:page.objects.reduce((total,o)=>total+o.size,0),
+  nextCursor:page.truncated?page.cursor:null};
+ if(!cursor){
+  const stats=await env.DB.prepare('SELECT count(*) AS pending FROM photos WHERE retired=1 AND album IS NULL').all();
+  const size=stats.meta?.size_after;
+  usage.d1Bytes=Number.isSafeInteger(size)&&size>0?size:null;
+  usage.pendingCleanup=stats.results[0].pending;
+ }
+ return usage;
+}
 async function execute(req,env,url,headers){
  const db=env.DB,files=env.PHOTOS;
  const q=(sql,...values)=>values.length?db.prepare(sql).bind(...values):db.prepare(sql);
@@ -65,6 +87,11 @@ async function execute(req,env,url,headers){
  const json=o=>Response.json(o,{headers});
  const privateScope=admin||url.searchParams.get('scope')==='mine';
  if(get&&route==='ping')return json({ok:true});
+ if(get&&route==='storage-usage'){
+  if(!admin)fail(403,'للإدارة فقط');
+  await identity(req,true,env,'admins');
+  return json(await storageUsage(env,url));
+ }
  if(get&&route.startsWith('image/')){
   const id=route.slice(6);
   if(!idPattern.test(id))fail(404,'الصورة غير متاحة');
@@ -122,7 +149,7 @@ async function execute(req,env,url,headers){
  const old=b.id?await q('SELECT * FROM albums WHERE id=?',b.id).first():null;
  if(b.id&&!old)fail(404,'الألبوم غير متاح');
  if(old&&old.rev!==b.rev)fail(409,'تغيّر الألبوم. حدّث القائمة ثم أعد المحاولة');
- const batch=[];
+ const batch=[];let retiredIndex=-1;
  // D1 batch is atomic. A failed check rolls the whole edit back, including image links.
  // Check the exact revision inside the transaction. No connection-local changes() state.
  const guard=(sql,...args)=>batch.push(q('INSERT INTO version_guard(valid) SELECT ('+sql+')',...args),q('DELETE FROM version_guard'));
@@ -132,7 +159,8 @@ async function execute(req,env,url,headers){
   const reason=b.status==='rejected'?field(b.reason,250,true):'';
   batch.push(q('UPDATE albums SET status=?,reason=?,rev=rev+1 WHERE id=? AND rev=?',b.status,reason,b.id,b.rev));
  }else if(route==='delete'&&old){
-  batch.push(q('UPDATE photos SET retired=1 WHERE album=?',b.id),q('DELETE FROM albums WHERE id=? AND rev=?',b.id,b.rev));
+  retiredIndex=batch.length;
+  batch.push(q('UPDATE photos SET retired=1 WHERE album=? RETURNING id',b.id),q('DELETE FROM albums WHERE id=? AND rev=?',b.id,b.rev));
  }else if(route==='save'){
   const ids=b.photos;
   const max=admin&&old?.source!=='fans'?150:5;
@@ -144,16 +172,27 @@ async function execute(req,env,url,headers){
   if(valid.n!==ids.length)fail(403,'الصور غير متاحة لهذا الألبوم');
   if(old){
    batch.push(q('UPDATE albums SET title=?,city=?,caption=?,cover=?,rev=rev+1 WHERE id=? AND rev=?',title,city,caption,b.cover,id,b.rev));
-   batch.push(q('UPDATE photos SET retired=1,album=NULL WHERE album=? AND id NOT IN (SELECT value FROM json_each(?))',id,list));
+   retiredIndex=batch.length;
+   batch.push(q('UPDATE photos SET retired=1,album=NULL WHERE album=? AND id NOT IN (SELECT value FROM json_each(?)) RETURNING id',id,list));
   }else{
    batch.push(q('INSERT INTO albums(id,owner,source,title,city,caption,cover,status,created,consent) VALUES(?,?,?,?,?,?,?,?,?,?)',id,me,admin?'club':'fans',title,city,caption,b.cover,admin?'published':'pending',Date.now(),admin?0:1));
   }
   batch.push(q('UPDATE photos SET album=?,position=(SELECT key FROM json_each(?) WHERE value=photos.id) WHERE id IN (SELECT value FROM json_each(?)) AND retired=0 AND (album=? OR (album IS NULL AND owner=?))',id,list,list,id,me));
   guard('SELECT COUNT(*)=? FROM photos WHERE album=? AND retired=0 AND id IN (SELECT value FROM json_each(?))',ids.length,id,list);
  }else fail(400,'طلب غير صالح');
- try{await db.batch(batch)}catch(e){
+ let committed;
+ try{committed=await db.batch(batch)}catch(e){
   if(/CHECK constraint/i.test(e.message))fail(409,'تغيّر الألبوم. حدّث القائمة ثم أعد المحاولة');
   throw e;
+ }
+ if(retiredIndex>=0){
+  try{
+   await purgeRetired(env,committed[retiredIndex].results);
+  }catch{
+   // The edit already committed. Never suggest resubmitting it; cron will retry.
+   console.warn(JSON.stringify({event:'madraj_cleanup_pending'}));
+   return json({ok:true,cleanupPending:true});
+  }
  }
  return json({ok:true});
 }
@@ -173,12 +212,12 @@ export default {
   }
  },
  async scheduled(event,env){
-  const stale=await env.DB.prepare('SELECT id FROM photos WHERE album IS NULL AND (retired=1 OR created<?) LIMIT 100').bind(Date.now()-86400000).all();
-  for(const {id} of stale.results){
-   const row=await env.DB.prepare('UPDATE photos SET retired=1 WHERE album IS NULL AND id=? RETURNING id').bind(id).first();
-   if(!row)continue;
-   await env.PHOTOS.delete('stand/'+id);
-   await env.DB.prepare('DELETE FROM photos WHERE id=? AND retired=1 AND album IS NULL').bind(id).run();
-  }
+  // Recheck eligibility and mark in one statement so a concurrent save wins
+  // or sees a retired row. Never purge hidden, rejected or pending albums.
+  const stale=await env.DB.prepare(`UPDATE photos SET retired=1 WHERE id IN (
+   SELECT id FROM photos WHERE album IS NULL AND (retired=1 OR created<?)
+   ORDER BY retired DESC,created LIMIT 100
+  ) AND album IS NULL RETURNING id`).bind(Date.now()-86400000).all();
+  await purgeRetired(env,stale.results);
  }
 };

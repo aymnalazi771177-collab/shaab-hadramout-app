@@ -564,14 +564,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     window.addEventListener("popstate", function(event) {
-        // Android hardware Back from a Reel always returns to the app home page,
-        // regardless of which section was open before the Reel viewer.
-        const storyViewer = document.getElementById("storyViewerModal");
-        if (storyViewer?.classList.contains("active")) {
-            closeStoryViewer();
-            navigateToPage("homePage", true, true);
-            return;
-        }
+        if (closeStoryViewer()) return;
         const galleryViewer = document.getElementById("newsGalleryLightbox");
         if (galleryViewer?.classList.contains("active")) {
             galleryViewer.classList.remove("active");
@@ -600,12 +593,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Native Android Back bridge: one consistent rule for every app section and overlay.
     window.handleNativeBackFromApp = function() {
-        const storyViewer = document.getElementById("storyViewerModal");
-        if (storyViewer?.classList.contains("active")) {
-            closeStoryViewer();
-            navigateToPage("homePage", true, true);
-            return true;
-        }
+        if (closeStoryViewer()) return true;
 
         const galleryViewer = document.getElementById("newsGalleryLightbox");
         if (galleryViewer?.classList.contains("active")) {
@@ -766,6 +754,7 @@ document.addEventListener('DOMContentLoaded', function() {
     let currentStoryItems = [];
     let storyTimer = null;
     let storyProgressPct = 0;
+    let storyScroll = null;
 
     function openStoryViewer(idx) {
         currentStoryIdx = 0;
@@ -774,7 +763,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const modal = document.getElementById('storyViewerModal');
         if (!modal) return;
 
-        modal.classList.add('active');        playTone(550, 'sine', 0.1);
+        // Reels overlay the current page. Keep their position separate from section navigation.
+        const page = document.querySelector('.app-page.active');
+        const strip = document.getElementById('storiesScrollContainer');
+        storyScroll = page ? { page, top: page.scrollTop, strip, left: strip?.scrollLeft } : null;
+        modal.classList.add('active');
+        playTone(550, 'sine', 0.1);
         renderStoryProgressBars();
         loadStory(0);
     }
@@ -883,23 +877,25 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function closeStoryViewer() {
+        const modal = document.getElementById('storyViewerModal');
+        if (!modal?.classList.contains('active')) return false;
+
         clearInterval(storyTimer);
         const video = document.getElementById('storyMediaVideo');
         if (video) { video.pause(); video.onended = null; }
-        const modal = document.getElementById('storyViewerModal');
-        if (modal) modal.classList.remove('active');
+        modal.classList.remove('active');
+
+        const saved = storyScroll;
+        storyScroll = null;
+        if (saved?.page.classList.contains('active')) {
+            const { page, top, strip, left } = saved;
+            if (page.scrollTop !== top) page.scrollTo({ top, behavior: 'instant' });
+            if (strip && strip.scrollLeft !== left) strip.scrollLeft = left;
+        }
+        return true;
     }
 
-    // Native Android Back handling: consume Back while a Reel is open,
-    // close the viewer, and always return to the home page.
-    window.handleNativeBackFromReel = function() {
-        const modal = document.getElementById('storyViewerModal');
-        if (!modal?.classList.contains('active')) return false;
-        closeStoryViewer();
-        navigateToPage('homePage', true, true);
-        return true;
-    };
-
+    window.handleNativeBackFromReel = closeStoryViewer;
     document.getElementById('closeStoryViewerBtn')?.addEventListener('click', closeStoryViewer);
 
     document.getElementById('storyTapNext')?.addEventListener('click', () => {

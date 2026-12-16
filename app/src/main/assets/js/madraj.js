@@ -6,6 +6,14 @@ const page=$('madrajPage'),summary=$('madrajSummary'),body=$('madrajBody'),viewe
 let bridge,api,feed={albums:[],winners:[]},mine=[],mode='grid',tab='all',order='new',limit=16,scroll=0;
 let editor,album,deck=[],idx=0,request=0,privateRequest=0,failed=false,zoom=false,authReturn=false;
 const liking=new Set();
+const cache=window.createMadrajCache(base);
+let ready,hasSnapshot=false,homeMarkup='';
+function image(a,p){
+ // Private submissions and images outside the public feed stay on the existing authenticated path.
+ if(!p||a.status!=='published'||!cache.has(p.id))return api.image(a,p);
+ return `<img data-mj-public="${esc(p.id)}" alt="${esc(a.title)}" decoding="async">`;
+}
+function hydrate(root){api.hydrate(root);cache.hydrate(root)}
 let lastRefresh=0;
 const active=()=>page.classList.contains('active');
 const notice=s=>bridge.notify(esc(s));
@@ -27,7 +35,7 @@ function hero(full){
  const e=featured();if(!e)return '';
  const {a,p,w}=e;
  return `<div class="mj-hero">
- <button class="mj-hero-shot" data-hero="${a.id}" data-pic="${p.id}">${api.image(a,p)}
+ <button class="mj-hero-shot" data-hero="${a.id}" data-pic="${p.id}">${image(a,p)}
  <span class="mj-crown">${icon(w?'trophy':'users')} ${w?'مشجع الأسبوع':'من المدرج'}</span>
  <span class="mj-person">${esc(w?.name||a.title)}${locationText(w?.city||a.city)}</span></button>
  ${full?`<button class="mj-past" data-mj="past">${icon('clock-rotate-left')} الفائزون السابقون</button>${heart(a,p)}`:''}</div>`;
@@ -37,11 +45,11 @@ function renderHome(){
  const star=featured();
  const others=feed.albums.filter(a=>a!==star?.a).slice(0,3);
  if(star&&others.length<3)others.push(star.a);
- summary.innerHTML=hero(false)+(others.length>1?`<div class="mj-thumbs">${others.slice(0,3).map(a=>`<button data-open-album="${a.id}">${api.image(a,cover(a))}${counter(a)}</button>`).join('')}</div>`:'')+
+ const markup=hero(false)+(others.length>1?`<div class="mj-thumbs">${others.slice(0,3).map(a=>`<button data-open-album="${a.id}">${image(a,cover(a))}</button>`).join('')}</div>`:'')+
  (!star?empty(failed?'تعذّر تحميل الصور <button data-mj="refresh">إعادة المحاولة</button>':'كن أول من يشارك صورته مع النوارس'):'')+shareButton(true);
- api.hydrate(summary);
+ if(homeMarkup!==markup){summary.innerHTML=markup;homeMarkup=markup}
+ hydrate(summary);
 }
-function counter(a){return a.photos.length>1?`<span class="mj-count">${icon('images')} ${a.photos.length}</span>`:''}
 function items(){
  const list=tab==='mine'?mine.slice():feed.albums.filter(a=>tab==='all'||a.source===tab);
  const score=a=>a.photos.reduce((n,p)=>n+p.likes,0);
@@ -50,8 +58,8 @@ function items(){
 function card(a){
  const p=cover(a);
  return `<article class="mj-card">
- <button class="mj-shot" data-open-album="${a.id}">${api.image(a,p)}
- ${a.source==='club'?`<span class="mj-official">${icon('circle-check')} عدسة النادي</span>`:''}${counter(a)}</button>
+ <button class="mj-shot" data-open-album="${a.id}">${image(a,p)}
+ ${a.source==='club'?`<span class="mj-official">${icon('circle-check')} عدسة النادي</span>`:''}</button>
  <div class="mj-foot"><button class="mj-info" data-open-album="${a.id}"><b>${esc(a.title)}</b>${locationText(a.city)}</button>
  ${a.status==='published'?heart(a,p):''}</div>
  ${tab==='mine'?badge(a)+(a.reason?`<p>${esc(a.reason)}</p>`:''):''}</article>`;
@@ -61,7 +69,7 @@ function renderGallery(message=''){
  const list=items();
  host.innerHTML=message||(!list.length&&failed&&tab!=='mine'?empty('تعذّر تحميل الصور <button data-mj="refresh">إعادة المحاولة</button>'):!list.length?empty(tab==='mine'?'لم ترسل أي مشاركة بعد':'لا توجد صور هنا حتى الآن'):
  `<div class="mj-grid">${list.slice(0,limit).map(card).join('')}</div>${list.length>limit?'<button class="mj-action mj-line" data-mj="more">عرض المزيد</button>':''}`);
- api.hydrate(host);
+ hydrate(host);
 }
 function title(s){$('madrajTitle').textContent=s}
 function grid(y=0){
@@ -71,20 +79,42 @@ function grid(y=0){
  <div class="mj-heading"><h3>${tab==='mine'?'مشاركاتي':'معرض الجماهير'}</h3>
  ${tab==='mine'?'':`<select id="mjSort" aria-label="الترتيب"><option value="new">الأحدث</option><option value="popular" ${order==='popular'?'selected':''}>الأكثر إعجاباً</option></select>`}</div>
  <div id="mjList"></div>`;
- renderGallery();api.hydrate(body);jump(y);
+ renderGallery();hydrate(body);jump(y);
+}
+function present(changed){
+ renderHome();
+ if(!active()||mode!=='grid'||!viewer.hidden)return;
+ if(changed&&tab!=='mine')grid(page.scrollTop);
+ else cache.hydrate(body);
+}
+async function restore(){
+ const saved=await cache.restore();
+ if(!saved)return;
+ cache.update(saved,false);
+ hasSnapshot=true;feed=saved;present(true);
 }
 async function refresh(){
- const generation=++request,token=bridge.token();
+ const generation=++request;
+ await ready;
+ if(generation!==request)return;
+ const token=bridge.token();
  try{
+  if(navigator.onLine===false)throw Error('offline');
   let data;
-  try{data=await api.call('feed')}catch(e){if(token&&e.status===401)data=await api.call('feed',undefined,true);else throw e}
+  try{data=await api.call('feed')}catch(e){
+   if(!token||![401,403,503].includes(e.status))throw e;
+   data=await api.call('feed',undefined,true);
+  }
   if(generation!==request||token!==bridge.token())return;
-  feed=data;failed=false;lastRefresh=Date.now();
- }catch(e){if(generation!==request)return;failed=true}
- renderHome();
- if(active()&&mode==='grid'&&viewer.hidden){
-  grid(page.scrollTop);
-  if(tab==='mine')loadMine();
+  cache.update(data,true);
+  const changed=!hasSnapshot||JSON.stringify(feed)!==JSON.stringify(data);
+  hasSnapshot=true;failed=false;lastRefresh=Date.now();
+  if(changed)feed=data;
+  present(changed);
+  if(active()&&tab==='mine'&&mode==='grid'&&viewer.hidden)loadMine();
+ }catch(e){
+  if(generation!==request||hasSnapshot)return;
+  failed=true;present(true);
  }
 }
 function login(){
@@ -97,6 +127,9 @@ function login(){
 async function loadMine(){
  if(!login())return;
  const n=++privateRequest,session=bridge.token();
+ if(navigator.onLine===false){
+  renderGallery(empty('اتصل بالإنترنت لمراجعة مشاركاتك الخاصة'));return
+ }
  renderGallery(empty('جارٍ تحميل مشاركاتك…'));
  try{
   const data=await api.call('feed?scope=mine');
@@ -109,6 +142,7 @@ function open(){
  grid();refresh();
 }
 function showForm(){
+ if(navigator.onLine===false)return notice('اتصل بالإنترنت لإرسال صورك');
  if(!login())return;
  scroll=page.scrollTop;mode='form';title('شارك بصورتك');jump(0);
  editor=compose(body,{api,name:bridge.user()?.name||'',cancel:back,done(){
@@ -121,14 +155,14 @@ function showAlbum(a){
  if(!a)return;
  if(a.photos.length===1){showViewer(a,cover(a));return}
  scroll=page.scrollTop;mode='album';album=a;title('صور الألبوم');
- body.innerHTML=`<div class="mj-box"><h3>${esc(a.title)}</h3>${locationText(a.city)}<p>${esc(a.caption)}</p>${a.photos.length} صورة</div><div class="mj-grid">${a.photos.map((p,i)=>`<article class="mj-card"><button class="mj-shot" data-view-pic="${i}" aria-label="الصورة ${i+1}">${api.image(a,p)}</button>${a.status==='published'?heart(a,p):''}</article>`).join('')}</div>`;
- api.hydrate(body);jump(0);
+ body.innerHTML=`<div class="mj-box"><h3>${esc(a.title)}</h3>${locationText(a.city)}<p>${esc(a.caption)}</p>${a.photos.length} صورة</div><div class="mj-grid">${a.photos.map((p,i)=>`<article class="mj-card"><button class="mj-shot" data-view-pic="${i}" aria-label="الصورة ${i+1}">${image(a,p)}</button>${a.status==='published'?heart(a,p):''}</article>`).join('')}</div>`;
+ hydrate(body);jump(0);
 }
 function past(){
  scroll=page.scrollTop;mode='past';title('الفائزون السابقون');
  const winners=feed.winners.filter(w=>w.week!==feed.week).map(entry).filter(Boolean);
- body.innerHTML=winners.length?winners.map(({a,p,w})=>`<button class="mj-winner" data-hero="${a.id}" data-pic="${p.id}">${api.image(a,p)}<span><b>${esc(w.name)}</b>${locationText(w.city)}<small>أسبوع ${esc(w.week)}</small></span>${icon('trophy')}</button>`).join(''):empty('سيظهر هنا الفائزون من الأسابيع الماضية');
- jump(0);api.hydrate(body);
+ body.innerHTML=winners.length?winners.map(({a,p,w})=>`<button class="mj-winner" data-hero="${a.id}" data-pic="${p.id}">${image(a,p)}<span><b>${esc(w.name)}</b>${locationText(w.city)}<small>أسبوع ${esc(w.week)}</small></span>${icon('trophy')}</button>`).join(''):empty('سيظهر هنا الفائزون من الأسابيع الماضية');
+ jump(0);hydrate(body);
 }
 function showViewer(a,p,one=false){
  if(!a||!p)return;
@@ -141,13 +175,13 @@ function draw(){
  zoom=false;
  const {a,p}=deck[idx];
  viewer.innerHTML=`<div class="mj-bar"><button aria-label="إغلاق" data-mj="close">${icon('xmark')}</button><b>${idx+1} من ${deck.length}</b><button aria-label="تكبير" data-mj="zoom">${icon('magnifying-glass-plus')}</button></div>
- <div class="mj-photo">${api.image(a,p)}</div>
+ <div class="mj-photo">${image(a,p)}</div>
  <div class="mj-bar"><div><b>${esc(a.title)}</b>${locationText(a.city)}</div>${a.status==='published'?heart(a,p):''}</div>
  ${a.caption?`<p>${esc(a.caption)}</p>`:''}
  <div class="mj-bar"><button data-mj="previous" ${idx===0?'disabled':''}>${icon('chevron-right')} السابق</button>
  ${a.status==='published'?`<button data-mj="send">${icon('share-nodes')} مشاركة</button>`:''}
  <button data-mj="next" ${idx===deck.length-1?'disabled':''}>التالي ${icon('chevron-left')}</button></div>`;
- const img=viewer.querySelector('img');img.loading='eager';api.hydrate(viewer);
+ const img=viewer.querySelector('img');img.loading='eager';hydrate(viewer);
 }
 function move(dir){if(deck[idx+dir]){idx+=dir;draw()}}
 function toggleZoom(){zoom=!zoom;viewer.querySelector('.mj-photo').classList.toggle('mj-zoom',zoom)}
@@ -164,6 +198,7 @@ function closeViewer(){viewer.hidden=true;viewer.replaceChildren();deck=[]}
 async function like(btn){
  const a=findAlbum(btn.dataset.album),p=a?.photos.find(x=>x.id===btn.dataset.heart);
  if(!p||liking.has(p.id))return;
+ if(navigator.onLine===false)return notice('اتصل بالإنترنت لتسجيل الإعجاب');
  if(!login())return;
  liking.add(p.id);
  try{
@@ -171,6 +206,7 @@ async function like(btn){
   for(const item of [...feed.albums,...mine]){
    const photo=item.photos.find(x=>x.id===p.id);if(photo)Object.assign(photo,result)
   }
+  cache.remember(feed);
   document.querySelectorAll('[data-heart="'+p.id+'"]').forEach(b=>{b.setAttribute('aria-pressed',String(result.liked));b.querySelector('span').textContent=result.likes});
  }finally{liking.delete(p.id)}
 }
@@ -190,8 +226,7 @@ function back(){
  editor?.close();editor=null;grid(scroll);return true;
 }
 function leave(){
- request++;privateRequest++;editor?.close();editor=null;mine=[];album=null;closeViewer();body.replaceChildren();api.release();mode='grid';
- renderHome();
+ request++;privateRequest++;editor?.close();editor=null;mine=[];album=null;closeViewer();body.replaceChildren();api.release();cache.reset();mode='grid';
 }
 async function click(e){
  const b=e.target.closest('button');if(!b)return;
@@ -236,6 +271,8 @@ function init(config){
     (active()||$('homePage').classList.contains('active')))refresh();
  });
  summary.innerHTML=empty('جارٍ تحميل صور المدرج…');
+ window.addEventListener('online',()=>refresh());
+ ready=restore().catch(()=>{});
  refresh();
 }
 window.Madraj={init,open,back,refresh,leave};

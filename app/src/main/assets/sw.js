@@ -33,7 +33,8 @@ const ASSETS = [
   'js/app.js',
   'css/madraj.css?v=madraj-live-1',
   'js/madraj-common.js?v=madraj-live-1',
-  'js/madraj.js?v=madraj-live-1',
+  'js/madraj-cache.js?v=offline-1',
+  'js/madraj.js?v=offline-1',
   'js/app.js?v=madraj-live-1',
   'manifest.json'
 ];

@@ -31,7 +31,7 @@ try:
     def cdp(cmd,**kw):return wd('goog/cdp/execute',{'cmd':cmd,'params':kw})
     def snap(s): (out/(s+'.png')).write_bytes(base64.b64decode(wd('screenshot')))
     def size(w,h):cdp('Emulation.setDeviceMetricsOverride',width=w,height=h,deviceScaleFactor=2,mobile=True)
-    cdp('Page.addScriptToEvaluateOnNewDocument',source="""
+    def install():cdp('Page.addScriptToEvaluateOnNewDocument',source="""
         window.errors=[];window.addEventListener('error',e=>errors.push(e.message));
         window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
         localStorage.setItem('shaab_fan_session_v1','a');
@@ -58,6 +58,7 @@ try:
             if js('return !!('+expression+')'):return
             time.sleep(.1)
         raise Exception('timeout '+expression+' '+str(js("return [window.errors,document.body.innerText.slice(-800),q('.mj-feedback')?.textContent]")))
+    install()
     size(390,866)
     wd('url',{'url':'http://127.0.0.1:8057/assets/index.html'})
 
@@ -75,6 +76,8 @@ try:
     fan=wd('window')
     manager=wd('window/new',{'type':'tab'})['handle']
     wd('window',{'handle':manager})
+    install()
+    size(390,866)
     wd('url',{'url':'http://127.0.0.1:8057/assets/admin/#madraj'})
     wait("q('#madrajAdmin.active [data-inspect] img')?.naturalWidth && q('.mj-pending')")
     js("q('[data-inspect]').click();q('[data-act=published]').click()")

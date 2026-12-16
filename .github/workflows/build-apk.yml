@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/madraj-nawaris-gallery
       - feature/language-switcher-2026-11-27
       - feature/welcome-voice-startup-2026-11-26
     paths:
@@ -64,3 +65,28 @@ jobs:
           name: Shaab-Hadramout-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  check-madraj:
+    if: github.ref == 'refs/heads/feature/madraj-nawaris-gallery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify isolated API and gallery permissions
+        run: node madraj/tests/backend.mjs
+      - name: Exercise app, album uploads and embedded dashboard in Chrome
+        run: python3 madraj/tests/ui.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Madraj-layout
+          path: checks
+          retention-days: 1
+          if-no-files-found: warn

@@ -18,10 +18,10 @@ function client(admin,getToken){
   const opts={headers,cache:'no-store',credentials:'omit',redirect:'error'};
   if(data!==undefined){
    opts.method='POST';
-   headers['Content-Type']=data instanceof Blob?'image/jpeg':'application/json';
+   headers['Content-Type']=data instanceof Blob?data.type:'application/json';
    opts.body=data instanceof Blob?data:JSON.stringify(data);
   }
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),path==='upload'?90000:25000);
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),path.startsWith('upload')?90000:25000);
   try{
    const res=await fetch(base+path,{...opts,signal:ctrl.signal});
    if(res.ok&&path.startsWith('image/'))return res.blob();
@@ -33,7 +33,7 @@ function client(admin,getToken){
  }
  function image(a,p,cls=''){
   if(!p)return '';
-  const attrs=a.status!=='published'?`data-private="${escape(p.id)}"`:`src="${base}image/${escape(p.id)}"`;
+  const attrs=a.status!=='published'?`data-private="${escape(p.id)}"`:`src="${base}image/${escape(p.id)}?full=1"`;
   return `<img class="${cls}" alt="${escape(a.title)}" loading="lazy" decoding="async" ${attrs}>`;
  }
  let queue=[],running=0,epoch=0;
@@ -43,7 +43,7 @@ function client(admin,getToken){
    if(!img.isConnected)continue;
    running++;
    const who=getToken(),session=epoch;
-   call('image/'+img.dataset.private).then(blob=>{
+   call('image/'+img.dataset.private+'?full=1').then(blob=>{
     if(img.isConnected&&who===getToken()&&session===epoch)img.src=localURL(blob);
    }).catch(()=>{img.alt='تعذر تحميل الصورة'}).finally(()=>{running--;pump()})
   }
@@ -61,25 +61,6 @@ function client(admin,getToken){
   pump();
  }
  return {call,image,hydrate,release:()=>{epoch++;queue=[];observer?.disconnect();release()}};
-}
-// Decode locally, strip EXIF and reduce transfer size. Process files sequentially on phones.
-async function compress(file){
- const link=URL.createObjectURL(file);
- try{
-  const img=new Image();
-  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('تعذر قراءة الصورة، اختر صورة أخرى'));img.src=link});
-  const ratio=Math.min(1,1920/Math.max(img.naturalWidth,img.naturalHeight));
-  const canvas=document.createElement('canvas');
-  canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));
-  canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));
-  const ctx=canvas.getContext('2d',{alpha:false});
-  ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-  for(const quality of [.88,.75,.6]){
-   const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',quality));
-   if(blob&&blob.size<=2600000)return blob;
-  }
-  throw Error('حجم الصورة كبير، اختر صورة أصغر');
- }finally{URL.revokeObjectURL(link)}
 }
 function compose(root,{api,admin=false,old=null,name='',done,cancel}){
  const max=admin&&old?.source!=='fans'?150:5;
@@ -142,9 +123,9 @@ function compose(root,{api,admin=false,old=null,name='',done,cancel}){
     if(closed)return;
     if(!item.id){
      feedback(`جارٍ تجهيز ورفع الصورة ${i+1} من ${list.length}`);
-     const blob=await compress(item.file);
+     const packed=await window.ClubPhotos.madraj(item.file);
      if(closed)return;
-     item.id=(await api.call('upload',blob)).id;
+     item.id=(await api.call(packed.path,packed.body)).id;
     }
    }
    if(closed)return;

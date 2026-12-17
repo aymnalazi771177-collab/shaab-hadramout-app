@@ -77,6 +77,45 @@ async function storageUsage(env,url){
  }
  return usage;
 }
+// A packed photo keeps the legacy JPEG preview and the original resolution
+// together. One ID still owns one R2 object for deletion, moderation and stats.
+const MAX_PHOTO=2600000,MAX_PREVIEW=200000;
+const formats=['image/jpeg','image/png','image/webp'];
+function jpegBytes(bytes){
+ return bytes.length>=64&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255&&bytes.at(-2)===255&&bytes.at(-1)===217;
+}
+function validSource(bytes,type){
+ if(type==='image/jpeg')return jpegBytes(bytes);
+ if(bytes.length<32)return false;
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ if(type==='image/png')return view.getUint32(0)===0x89504e47&&view.getUint32(4)===0x0d0a1a0a&&
+  view.getUint32(12)===0x49484452&&view.getUint32(bytes.length-8)===0x49454e44;
+ if(type==='image/webp')return view.getUint32(0)===0x52494646&&view.getUint32(4,true)+8===bytes.length&&
+  view.getUint32(8)===0x57454250&&[0x5650384c,0x56503820,0x56503858].includes(view.getUint32(12));
+ return false;
+}
+async function readPhoto(files,id,full,headers,grid){
+ const key='stand/'+id;
+ let opts,type='image/jpeg',preview=false;
+ // Standard v4 IDs are unchanged. Only the new custom UUID layout has two ranges.
+ if(id[14]==='8'){
+  const meta=await files.head(key);
+  if(!meta)fail(404,'الصورة غير متاحة');
+  const offset=Number(meta.customMetadata?.preview);
+  const format=meta.customMetadata?.format;
+  if(!Number.isSafeInteger(offset)||offset<64||offset>MAX_PREVIEW||offset>=meta.size||!formats.includes(format))fail(500,'الصورة غير متاحة');
+  // Tiny compatibility JPEGs are exclusively for the older JPEG-only app.
+  if(grid&&(offset<=3000||meta.size-offset<100000))full=true;
+  opts={range:full?{offset,length:meta.size-offset}:{offset:0,length:offset}};
+  if(full)type=format;
+  else preview=true;
+ }
+ const obj=await files.get(key,opts);
+ if(!obj)fail(404,'الصورة غير متاحة');
+ return new Response(obj.body,{headers:{...headers,'Content-Type':type,
+  'X-Madraj-Preview':preview?'1':'0','Access-Control-Expose-Headers':'X-Madraj-Preview',
+  'Content-Security-Policy':"default-src 'none'; sandbox"}});
+}
 async function execute(req,env,url,headers){
  const db=env.DB,files=env.PHOTOS;
  const q=(sql,...values)=>values.length?db.prepare(sql).bind(...values):db.prepare(sql);
@@ -101,9 +140,7 @@ async function execute(req,env,url,headers){
    const who=await identity(req,admin,env);
    if(!admin && row.owner!==who)fail(404,'الصورة غير متاحة');
   }
-  const obj=await files.get('stand/'+id);
-  if(!obj)fail(404,'الصورة غير متاحة');
-  return new Response(obj.body,{headers:{...headers,'Content-Type':'image/jpeg','Content-Security-Policy':"default-src 'none'; sandbox"}});
+  return await readPhoto(files,id,url.searchParams.get('full')==='1'||(req.headers.get('accept')||'').includes('text/html'),headers,url.searchParams.get('grid')==='1');
  }
  if(get&&route==='feed'){
   const me=privateScope||req.headers.has('authorization')?await identity(req,admin,env):'';
@@ -119,13 +156,17 @@ async function execute(req,env,url,headers){
  if(req.method!=='POST')fail(404,'المسار غير موجود');
  const me=await identity(req,admin,env);
  if(route==='upload'){
-  if(req.headers.get('content-type')!=='image/jpeg'||+(req.headers.get('content-length')||0)>2600000)fail(400,'اختر صورة مناسبة');
+  const type=req.headers.get('content-type'),preview=Number(url.searchParams.get('preview')||0);
+  if(!formats.includes(type)||!Number.isSafeInteger(preview)||preview<0||preview>MAX_PREVIEW||
+    (!preview&&type!=='image/jpeg')||+(req.headers.get('content-length')||0)>MAX_PHOTO+preview)fail(400,'اختر صورة مناسبة');
   if(!admin && (await q('SELECT COUNT(*) AS n FROM photos WHERE owner=? AND created>?',me,Date.now()-3600000).first()).n>=40)fail(429,'انتظر قليلاً قبل رفع المزيد من الصور');
-  const data=await bounded(req,2600000);
-  if(data.length>2600000||data.length<64||data[0]!==255||data[1]!==216||data[2]!==255||data.at(-2)!==255||data.at(-1)!==217)fail(400,'ملف الصورة غير صالح');
-  const id=crypto.randomUUID();
+  const data=await bounded(req,MAX_PHOTO+preview);
+  if((preview&&!jpegBytes(data.subarray(0,preview)))||!validSource(data.subarray(preview),type))fail(400,'ملف الصورة غير صالح');
+  const uuid=crypto.randomUUID();
+  const id=preview?uuid.slice(0,14)+'8'+uuid.slice(15):uuid;
+  const options=preview?{customMetadata:{preview:String(preview),format:type},httpMetadata:{contentType:'application/octet-stream'}}:{httpMetadata:{contentType:'image/jpeg'}};
   await q('INSERT INTO photos(id,owner,created) VALUES(?,?,?)',id,me,Date.now()).run();
-  await files.put('stand/'+id,data,{httpMetadata:{contentType:'image/jpeg'}});
+  await files.put('stand/'+id,data,options);
   return json({id});
  }
  if(!req.headers.get('content-type')?.includes('application/json'))fail(415,'تحقق من البيانات');

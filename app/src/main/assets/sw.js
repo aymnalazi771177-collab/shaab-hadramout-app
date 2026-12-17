@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v33-madraj';
+const CACHE_NAME = 'shaab-hadramout-v34-photos';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -30,10 +30,13 @@ const ICON_ASSETS = [
 const ASSETS = [
   'index.html',
   'css/style.css',
+  'css/style.css?v=store-type-20261216',
   'js/app.js',
   'css/madraj.css?v=madraj-live-1',
-  'js/madraj-common.js?v=madraj-live-1',
-  'js/madraj.js?v=madraj-live-1',
+  'js/photo-lossless.js?v=1',
+  'js/madraj-common.js?v=photo-1',
+  'js/madraj-cache.js?v=photo-1',
+  'js/madraj.js?v=photo-1',
   'js/app.js?v=madraj-live-1',
   'manifest.json'
 ];

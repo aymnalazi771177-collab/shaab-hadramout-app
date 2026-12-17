@@ -4,11 +4,18 @@ import fs from 'node:fs';
 import worker from '../worker.mjs';
 const sql=new DatabaseSync(':memory:');
 sql.exec(fs.readFileSync(new URL('../schema.sql',import.meta.url),'utf8'));
-const objects=new Map();
+const objects=new Map(),properties=new Map();
 const env={
  DB:{prepare(q){let args=[];const s=sql.prepare(q);return{bind(...a){args=a;return this},first(){return s.get(...args)},all(){return{results:s.all(...args),meta:{size_after:65536}}},run(){return s.run(...args)}}},
  batch(jobs){sql.exec('BEGIN');try{const out=jobs.map(j=>j.all());sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}},
- PHOTOS:{async put(k,b){objects.set(k,b)},async get(k){return objects.has(k)?{body:objects.get(k)}:null},async delete(keys){for(const k of [keys].flat())objects.delete(k)},
+ PHOTOS:{
+ async put(k,b,opts){objects.set(k,b);properties.set(k,{size:b.length,customMetadata:opts.customMetadata})},
+ async head(k){return properties.get(k)},
+ async get(k,opts){
+  const bytes=objects.get(k);if(!bytes)return null;
+  const r=opts?.range;
+  return {body:r?bytes.slice(r.offset,r.offset+r.length):bytes};
+ },async delete(keys){for(const k of [keys].flat())objects.delete(k)},
  async list({prefix,cursor}){
   const matching=Array.from(objects,([key,b])=>({key,size:b.length})).filter(o=>o.key.startsWith(prefix));
   const start=Number(cursor||0),end=start+4;
@@ -132,3 +139,29 @@ assert(objects.has('stand/'+ids[5]));
 console.log('PASS immediate single and bulk R2 deletion, delayed retry, stale edits, orphan grace period, privacy, storage pagination, independent roles');
 console.log('PASS: account separation, roles, consent, pending protection, two submissions, 1/5/6, direct 55, edit 56, remove, order, cover, likes, weekly photo, rejection, hiding, deletion, stale revisions and cleanup.');
 
+
+// Packed originals must remain private until approved, and share one deletion.
+const small=photo;
+const png=new Uint8Array(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64'));
+const blob=new Uint8Array([...small,...png]);
+const make=async (preview,type='image/png')=>worker.fetch(new Request('https://stand.invalid/v1/madraj/upload?preview='+preview,
+ {method:'POST',headers:{'Content-Type':type,Authorization:'Bearer b'},body:blob}),env);
+assert.equal((await make(small.length+1)).status,400);
+assert.equal((await make(small.length,'image/webp')).status,400);
+assert.equal((await make(-1)).status,400);
+const packed=await (await make(small.length)).json();
+assert.equal(packed.id[14],'8');
+await call('save','b',form([packed.id]));
+const source=img(packed.id)+'?full=1';
+await call(source,null,undefined,401);
+assert.deepEqual(await call(source,'b'),png);
+const album=(await admin()).albums.find(a=>a.cover===packed.id);
+await call('moderate','manager',{id:album.id,rev:album.rev,status:'published'});
+assert.deepEqual(await call(img(packed.id)),small);
+assert.deepEqual(await call(source),png);
+assert.deepEqual(await call(img(packed.id)+'?grid=1'),png);
+assert.equal((await usage()).objects,2);
+await call('delete','manager',{id:album.id,rev:album.rev+1});
+assert.equal((await usage()).objects,1);
+await call(source,null,undefined,404);
+console.log('PASS protected preview, original, legacy read, moderation, single object and cleanup');

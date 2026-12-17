@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="css/style.css?v=spotlight-2">
+    <link rel="stylesheet" href="css/style.css?v=match-vote-1">
     <link rel="stylesheet" href="css/madraj.css?v=madraj-live-1">
 </head>
 <body>
@@ -119,6 +119,8 @@
                     </div>
                 </div>
             </section>
+
+            <section id="homeMatchVote" class="match-vote-section" hidden aria-label="نجم المباراة"></section>
 
             <div id="clubAdSlot2" class="club-ad-slot" hidden></div>
 
@@ -586,6 +588,15 @@
                 </div>
                 <div id="legendDetailContent" class="legend-detail-content"></div>
             </div>
+        </section>
+
+        <section class="app-page sub-page" id="matchVotePage">
+            <div class="sub-page-header">
+                <button type="button" class="back-btn" data-back aria-label="رجوع"><i class="fas fa-arrow-right"></i></button>
+                <h2>التصويت لنجم المباراة</h2>
+                <div class="header-action-icon"><i class="fas fa-trophy"></i></div>
+            </div>
+            <div class="page-scroll-content match-vote-page" id="matchVoteContent"></div>
         </section>
 
         <!-- 8. صفحة الأخبار الكاملة -->
@@ -1151,6 +1162,6 @@
     <script src="js/photo-lossless.js?v=1"></script><script src="js/madraj-common.js?v=photo-1"></script>
     <script src="js/madraj-cache.js?v=photo-1"></script>
     <script src="js/madraj.js?v=audience-badge-1"></script>
-    <script src="js/app.js?v=performance-1"></script>
+    <script src="js/app.js?v=match-vote-1"></script>
 </body>
 </html>

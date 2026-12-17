@@ -399,7 +399,30 @@ try{
  playedList.innerHTML=players.filter(p=>p.position!=="المدرب").map(p=>"<label style='display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #e2e5eb;border-radius:9px;background:#fff'><input type='checkbox' data-played-player value='"+Number(p.id)+"' "+(played.includes(Number(p.id))?"checked":"")+"><span>"+esc(p.number||"—")+" — "+esc(p.name)+"</span></label>").join("");
  $("formFields").querySelector(".form-grid").appendChild(participantsHolder);
  participantsHolder._getPlayedPlayers=()=>[...playedList.querySelectorAll("[data-played-player]:checked")].map(x=>Number(x.value));
- if(source.id&&source.status==="finished"){try{const poll=await api("/api/man-of-match?match_id="+Number(source.id)+"&admin=1");const report=document.createElement("div");report.style.cssText="margin-top:12px;padding:12px;border:1px solid #f0d4d6;border-radius:10px;background:#fffafa";report.innerHTML="<b style='color:#bd1724'>متابعة تصويت رجل المباراة</b><p style='margin:6px 0;color:#666'>الحالة: "+(poll.status==="closed"?"مغلق":poll.status==="open"?"مفتوح":"غير متاح")+" — إجمالي الأصوات: "+Number(poll.totalVotes||0)+"</p>"+(poll.players||[]).map(p=>"<div style='display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:12px'><span>"+esc(p.name)+"</span><b>"+Number(p.votes||0)+" صوت</b></div>").join("");participantsHolder.appendChild(report)}catch(error){}}
+ if(source.id&&source.status==="finished"){
+   const report=document.createElement("div");report.className="form-field full";report.style.cssText="padding:14px;border:1px solid #f0d4d6;border-radius:12px;background:#fffafa";
+   $("formFields").querySelector(".form-grid").appendChild(report);
+   async function showVoteSettings(){
+     report.innerHTML="<b>جارٍ تحميل إعدادات نجم المباراة...</b>";
+     try{
+       const poll=await api("/api/man-of-match?match_id="+Number(source.id)+"&admin=1");
+       const candidates=poll.managed?poll.candidateIds||[]:played;const eligible=players.filter(p=>played.includes(Number(p.id)));
+       report.innerHTML="<h3 style='color:#bd1724;margin:0 0 8px'>🏆 التصويت لنجم المباراة</h3><p>حالة بطاقة الرئيسية: "+(poll.visible?(poll.status==="open"?"تصويت نشط":"عرض نتيجة التصويت"):"مخفية")+"</p><p style='font-size:12px;color:#777'>حدد المرشحين من اللاعبين المشاركين المحفوظين. لن يؤثر نشر التصويت على نتيجة المباراة.</p>"+
+       "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px'>"+eligible.map(p=>"<label style='display:flex;align-items:center;gap:6px'><input type='checkbox' data-vote-candidate value='"+Number(p.id)+"' "+(candidates.includes(Number(p.id))?"checked":"")+">"+esc(p.name)+"</label>").join("")+"</div>"+
+       "<label style='margin-top:12px'>مدة التصويت من وقت التفعيل (بالساعات)<input type='number' min='1' max='72' step='1' value='24' data-vote-hours></label><div style='display:flex;flex-wrap:wrap;gap:8px;margin-top:10px'><button type='button' class='add' data-vote-operation='publish'>تفعيل التصويت</button>"+(poll.managed?"<button type='button' class='add' data-vote-operation='close'>إنهاء وإظهار الفائز</button><button type='button' class='add' data-vote-operation='hide'>إيقاف وإخفاء البطاقة</button>":"")+"</div><p>إجمالي الأصوات: "+Number(poll.totalVotes||0)+"</p>"+(poll.players||[]).map(p=>"<div style='font-size:12px'>"+esc(p.name)+" — "+Number(p.votes||0)+" صوت</div>").join("");
+     }catch(error){report.innerHTML="<p>تعذر تحميل التصويت: "+esc(error.message)+"</p><button type='button' data-vote-retry>إعادة المحاولة</button>"}
+   }
+   report.addEventListener("click",async e=>{
+     if(e.target.closest("[data-vote-retry]")){showVoteSettings();return}
+     const b=e.target.closest("[data-vote-operation]");if(!b||report.inert)return;
+     const operation=b.dataset.voteOperation;
+     if(!confirm(operation==="publish"?"تفعيل التصويت بهذه الإعدادات؟":operation==="hide"?"إيقاف التصويت وإخفاء بطاقة الرئيسية؟":"إنهاء التصويت وإعلان النتيجة؟"))return;
+     const body={action:"configure",operation,match_id:Number(source.id),hours:Number(report.querySelector("[data-vote-hours]")?.value||24),candidate_ids:[...report.querySelectorAll("[data-vote-candidate]:checked")].map(x=>Number(x.value))};
+     report.inert=true;
+     try{const result=await api("/api/man-of-match",{method:"POST",body});toast(result.message);await showVoteSettings()}catch(error){toast(error.message)}finally{report.inert=false}
+   });
+   await showVoteSettings();
+ }
  }catch(error){
  holder.querySelector("small").textContent="تعذر تحميل التشكيلة: "+error.message;
  const fallback=document.createElement("div");

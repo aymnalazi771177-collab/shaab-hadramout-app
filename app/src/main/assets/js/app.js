@@ -524,6 +524,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         if (pageId === "madrajPage") window.Madraj?.open();
         if (pageId === "fansPage") renderFansPage();
+        if (pageId === 'matchVotePage') loadVotePage();
         if (pageId === "livePage") loadLiveStreamPage();
         else stopLivePlayback();
         if (pageId === "legendsPage") loadClubLegends();
@@ -1173,7 +1174,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             const token = localStorage.getItem(FAN_TOKEN_KEY);
             const voted = !!data.myVote;
-            host.innerHTML = '<section style="margin-top:16px;padding:15px;border:1px solid #f0d4d6;border-radius:15px;background:#fffafa"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0;color:#bd1724;font-size:16px">🏆 من هو رجل المباراة؟</h3><span style="font-size:10px;color:#bd1724;background:#fff0f1;padding:5px 8px;border-radius:20px">التصويت مفتوح</span></div><p style="margin:7px 0 12px;color:#777;font-size:11px">صوّت لأفضل لاعب شارك في المباراة. ينتهي التصويت بعد 24 ساعة.</p>' +
+            host.innerHTML = '<section style="margin-top:16px;padding:15px;border:1px solid #f0d4d6;border-radius:15px;background:#fffafa"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0;color:#bd1724;font-size:16px">🏆 من هو رجل المباراة؟</h3><span style="font-size:10px;color:#bd1724;background:#fff0f1;padding:5px 8px;border-radius:20px">التصويت مفتوح</span></div><p style="margin:7px 0 12px;color:#777;font-size:11px">صوّت لأفضل لاعب شارك في المباراة. ينتهي التصويت في الموعد المحدد من الإدارة.</p>' +
                 data.players.map(p => '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #f1e3e4"><img src="' + fanEscape(p.image_url || 'images/logo.png') + '" onerror="this.src=\'images/logo.png\'" style="width:46px;height:46px;object-fit:cover;border-radius:50%;background:#fff;border:1px solid #eee"><div style="flex:1;min-width:0"><b style="font-size:12px">' + fanEscape(p.name) + '</b><small style="display:block;color:#888">رقم ' + fanEscape(p.number || '—') + '</small></div>' +
                 (voted ? (Number(data.myVote) === Number(p.id) ? '<b style="font-size:11px;color:#18834a">صوتك ✓</b>' : '') : (token && data.canVote ? '<button type="button" data-man-vote="' + Number(p.id) + '" style="border:0;border-radius:9px;background:#d91f2b;color:#fff;padding:8px 13px;font:inherit;font-size:11px;font-weight:800">صوّت</button>' : '')) + '</div>').join('') +
                 (voted ? '<p style="margin:10px 0 0;color:#18834a;font-size:12px;text-align:center">تم تسجيل صوتك، ولا يمكن تغييره.</p>' : (!token ? '<button type="button" data-man-login style="width:100%;margin-top:12px;padding:11px;border:1px solid #d91f2b;border-radius:10px;background:#fff;color:#d91f2b;font:inherit;font-weight:800">سجّل الدخول للتصويت</button>' : '')) +
@@ -3932,6 +3933,87 @@ document.addEventListener('DOMContentLoaded', function() {
         await refreshGroup(jobs.filter(job=>!priorityClubPaths.has(job[0])));
         await loadClubNotifications();
     }
+    // The public Home poll is cached alongside other CMS metadata. Personal votes are never cached.
+    let currentHomeVote=null,selectedVotePlayer=0,voteBusy=false,votePageSequence=0,voteRefreshTimer;
+    const voteImage=url=>clubEscape(resolveClubMediaUrl(url||'')||'images/logo.png');
+    const votePct=(votes,total)=>total?Math.round(100*Number(votes||0)/total):0;
+    function voteHomeMarkup(poll){
+        if(!poll||!poll.players?.length||!poll.visible)return '';
+        const now=Date.now(),end=Date.parse(poll.closesAt),until=Date.parse(poll.displayUntil);
+        if(poll.status==='open'&&end<=now)return '';
+        if(poll.status==='closed'&&until<=now)return '';
+        if(!['open','closed'].includes(poll.status))return '';
+        const closed=poll.status==='closed',winners=Array.isArray(poll.winner)?poll.winner:[];
+        const photos=closed?winners.slice(0,3):poll.players.slice(0,3);
+        const heading=closed?(winners.length===1?'نجم المباراة باختيار الجمهور':winners.length>1?'نجوم المباراة باختيار الجمهور':'انتهى التصويت'):'صوّت لنجم المباراة';
+        const detail=closed?(winners.length?winners.map(x=>clubEscape(x.name)+' · '+votePct(x.votes,poll.totalVotes)+'٪').join('، '):'لم تسجّل أصوات في هذا التصويت'):'من يستحق أن يكون نجم اللقاء؟';
+        return '<article class="match-vote-card"><div class="match-header"><i class="fas fa-trophy"></i><span>نجم المباراة</span></div><div class="match-vote-body"><h3>'+heading+'</h3><p>'+detail+'</p>'+
+            (photos.length?'<div class="match-vote-portraits">'+photos.map(p=>'<img src="'+voteImage(p.image_url)+'" alt="'+clubEscape(p.name)+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'images/logo.png\'">').join('')+'</div>':'')+
+            '<button type="button" class="match-vote-action" data-open-match-vote>'+ (closed?'عرض النتائج':'صوّت الآن')+' <i class="fas fa-chevron-left"></i></button><div class="match-vote-meta"><i class="far fa-clock"></i> '+(closed?'أُغلق التصويت':'التصويت متاح الآن')+'</div></div></article>';
+    }
+    function paintHomeVote(poll){
+        const host=document.getElementById('homeMatchVote');
+        if(!host)return;
+        currentHomeVote=poll||null;
+        const markup=voteHomeMarkup(poll);
+        if(host.__voteMarkup!==markup){host.innerHTML=markup;host.__voteMarkup=markup;}
+        host.hidden=!markup;
+        clearTimeout(voteRefreshTimer);
+        if(markup){
+            const expiry=Date.parse(poll.status==='closed'?poll.displayUntil:poll.closesAt);
+            voteRefreshTimer=setTimeout(()=>{paintHomeVote(currentHomeVote);if(navigator.onLine!==false)loadHomeVote()},Math.max(1000,Math.min(60000,expiry-Date.now()+100)));
+        }
+    }
+    async function loadHomeVote(){
+        const path='/api/man-of-match?home=1',saved=readClubSnapshot(path);
+        if(saved)paintHomeVote(saved.poll);
+        try{const data=await clubGet(path);paintHomeVote(data.poll)}catch{}
+    }
+    function votePageMarkup(data){
+        const active=data.status==='open'&&Date.parse(data.closesAt)>Date.now(),voted=!!data.myVote,results=data.status==='closed'||voted;
+        const winnerIds=new Set((data.winner||[]).map(x=>Number(x.id)));
+        const base='<div class="match-vote-fixture"><div><img src="'+voteImage(data.home_logo_url)+'" alt="" onerror="this.onerror=null;this.src=\'images/logo.png\'">شعب حضرموت</div><b>×</b><div><img src="'+voteImage(data.opponent_logo_url)+'" alt="" onerror="this.onerror=null;this.src=\'images/logo.png\'">'+clubEscape(data.opponent||'الفريق المنافس')+'</div></div>';
+        const heading=results?(data.status==='closed'?'النتائج النهائية':'تم تسجيل صوتك بنجاح'):active?'اختر نجم المباراة':'التصويت غير متاح حالياً';
+        return base+'<h3>'+heading+'</h3>'+data.players.map(p=>{
+            const id=Number(p.id),chosen=selectedVotePlayer===id,percent=votePct(p.votes,data.totalVotes);
+            return '<button type="button" class="match-vote-choice'+(chosen||Number(data.myVote)===id?' selected':'')+'" data-select-vote="'+id+'" '+(!active||voted?'disabled':'')+' aria-pressed="'+chosen+'"><div class="match-vote-choice-text"><b>'+clubEscape(p.name)+'</b><small>'+clubEscape(p.position||'')+' · رقم '+clubEscape(p.number||'—')+'</small>'+
+                (results?'<div class="match-vote-bar"><span style="width:'+percent+'%"></span></div><small>'+percent+'٪ · '+Number(p.votes||0)+' صوت'+(winnerIds.has(id)?' · الفائز':'')+(Number(data.myVote)===id?' · صوتك':'')+'</small>':'')+'</div><img src="'+voteImage(p.image_url)+'" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'images/logo.png\'"><i class="match-vote-radio '+(results?(winnerIds.has(id)?'fas fa-trophy':''):(chosen?'fas fa-check-circle':'far fa-circle'))+'"></i></button>';
+        }).join('')+(results?'<p class="match-vote-result">إجمالي الأصوات: '+Number(data.totalVotes||0)+'</p>':active?'<button type="button" class="match-vote-action" data-confirm-vote '+(!selectedVotePlayer?'disabled':'')+'>'+(!localStorage.getItem(FAN_TOKEN_KEY)?'سجّل الدخول للتصويت':'تأكيد التصويت')+'</button>':'');
+    }
+    let pageVoteData=null,openedVoteMatch=0;
+    async function loadVotePage(){
+        const host=document.getElementById('matchVoteContent');if(!host)return;
+        const id=openedVoteMatch,seq=++votePageSequence;
+        if(!id){host.innerHTML='<p>لا يوجد تصويت متاح.</p>';return}
+        host.innerHTML='<div class="managed-loading">جارٍ تحميل التصويت...</div>';pageVoteData=null;
+        try{
+            const data=await fanApi('/api/man-of-match?match_id='+id);
+            if(seq!==votePageSequence||currentAppPage!=='matchVotePage')return;
+            if(!data.managed||!data.visible){host.innerHTML='<p>هذا التصويت غير متاح الآن.</p>';return}
+            pageVoteData=data;selectedVotePlayer=0;host.innerHTML=votePageMarkup(data);
+        }catch(error){if(seq===votePageSequence)host.innerHTML='<p>تعذر تحميل التصويت. تحقق من اتصال الإنترنت.</p><button class="match-vote-action" type="button" data-retry-vote>إعادة المحاولة</button>'}
+    }
+    document.getElementById('homeMatchVote')?.addEventListener('click',e=>{
+        if(!e.target.closest('[data-open-match-vote]')||!currentHomeVote)return;
+        openedVoteMatch=Number(currentHomeVote.matchId);navigateToPage('matchVotePage');
+    });
+    document.getElementById('matchVoteContent')?.addEventListener('click',async e=>{
+        const host=document.getElementById('matchVoteContent');
+        if(e.target.closest('[data-retry-vote]')){loadVotePage();return}
+        const choice=e.target.closest('[data-select-vote]');
+        if(choice&&pageVoteData&&!voteBusy){selectedVotePlayer=Number(choice.dataset.selectVote);host.innerHTML=votePageMarkup(pageVoteData);return}
+        const submit=e.target.closest('[data-confirm-vote]');
+        if(!submit||!selectedVotePlayer||!pageVoteData||voteBusy)return;
+        if(!localStorage.getItem(FAN_TOKEN_KEY)){navigateToPage('fansPage');return}
+        if(!confirm('هل تؤكد اختيارك؟ لا يمكن تغيير التصويت بعد تسجيله.'))return;
+        voteBusy=true;submit.disabled=true;
+        try{await fanApi('/api/man-of-match',{method:'POST',body:JSON.stringify({match_id:openedVoteMatch,player_id:selectedVotePlayer})});showToast('تم تسجيل صوتك بنجاح');if(currentAppPage==='matchVotePage')await loadVotePage();loadHomeVote()}
+        catch(error){showToast(error.message||'تعذر تسجيل التصويت');if(error.status===401)navigateToPage('fansPage');else if(currentAppPage==='matchVotePage')await loadVotePage()}
+        finally{voteBusy=false;if(submit.isConnected)submit.disabled=false}
+    });
+    window.addEventListener('online',loadHomeVote);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine!==false)loadHomeVote()});
+
     // Native-style pull down refresh: reload current CMS data without leaving the screen.
     function setupPullToRefresh() {
         let startY = 0, currentDistance = 0, activePage = null, pulling = false, refreshing = false;
@@ -4029,7 +4111,7 @@ document.addEventListener('DOMContentLoaded', function() {
             indicator.style.transform = 'translate(-50%, 10px)';
             setState('refreshing', 'جارٍ تحديث بيانات النادي...', 'fa-spinner fa-spin');
 
-            Promise.allSettled([loadAllClubContent(), loadClubReels(), refreshAllSportsNews(), loadClubAds(), window.Madraj?.refresh()])
+            Promise.allSettled([loadAllClubContent(), loadClubReels(), refreshAllSportsNews(), loadClubAds(), loadHomeVote(), window.Madraj?.refresh()])
                 .then(() => {
                     scheduleImageWarm();
                     setState('done', 'تم تحديث البيانات', 'fa-check');
@@ -4057,6 +4139,7 @@ document.addEventListener('DOMContentLoaded', function() {
         loadClubAds(),
         loadClubReels(),
         loadAllClubContent(),
+        loadHomeVote(),
         loadPublicTournaments(),
         loadClubStore(),
         ...Object.keys(MANAGED_SECTION_PAGES).map(key => loadManagedSection(key))

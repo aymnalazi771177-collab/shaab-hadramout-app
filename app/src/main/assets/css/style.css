@@ -2696,3 +2696,33 @@ body.dark-mode .next-match-card .match-content{background:var(--card-bg)}
 .spotlight-banner.has-phrase{aspect-ratio:auto;min-height:190px}
 .spotlight-info .spotlight-phrase{font-size:11px;line-height:1.6;font-weight:600;white-space:normal;overflow-wrap:anywhere;color:#fff3f3;margin:3px 0 0;padding-top:5px;border-top:1px solid #ffffff33}
 @media(max-width:340px){.spotlight-banner.has-phrase{min-height:180px}.spotlight-info .spotlight-phrase{font-size:10.5px}}
+
+/* Fan match vote — same rounded cards, brand red, and type scale as Home. */
+.match-vote-section{padding:0 14px 14px}
+.match-vote-section[hidden]{display:none!important}
+.match-vote-card{border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 5px 16px rgba(25,31,42,.06)}
+.match-vote-card .match-header{justify-content:center}
+.match-vote-body{padding:14px;text-align:center;background:radial-gradient(ellipse at 50% 60%,#fff 30%,#f8f1f1 100%)}
+.match-vote-body h3{font-size:14px;margin:0 0 3px;font-weight:800}
+.match-vote-body p{font-size:11px;color:#788393;margin:0 0 12px}
+.match-vote-portraits{display:flex;justify-content:center;gap:12px;margin:10px auto 13px}
+.match-vote-portraits img{width:clamp(48px,20vw,77px);height:clamp(48px,20vw,77px);object-fit:cover;object-position:center 20%;border:3px solid white;border-radius:50%;background:#f1f2f5;box-shadow:0 2px 8px #0002}
+.match-vote-action{border:0;border-radius:24px;background:linear-gradient(135deg,#f1242b,#ba0b18);color:#fff;font:inherit;font-size:11.5px;font-weight:800;padding:10px 25px;cursor:pointer;box-shadow:0 4px 12px #d7192827}
+.match-vote-action:disabled{opacity:.5;cursor:default}
+.match-vote-meta{font-size:10px;color:#788393;margin-top:8px}
+.match-vote-page{display:flex;flex-direction:column;gap:12px}
+.match-vote-fixture{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:15px;padding:12px;text-align:center;font-size:12px;font-weight:800}
+.match-vote-fixture>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.match-vote-fixture img{width:42px;height:42px;object-fit:contain}
+.match-vote-page h3{font-size:13.5px;margin:0}
+.match-vote-choice{width:100%;display:flex;flex-direction:row;align-items:center;gap:10px;text-align:right;background:#fff;border:1.5px solid transparent;border-radius:14px;padding:9px;font:inherit;min-height:72px;color:var(--text-dark,#18212f)}
+.match-vote-choice.selected{border-color:#d91928;background:#fff8f8}
+.match-vote-choice img{width:66px;height:66px;object-fit:cover;object-position:center 20%;border-radius:10px;background:#f0f2f6}
+.match-vote-choice-text{flex:1;min-width:0}
+.match-vote-choice-text b{font-size:12px;display:block}
+.match-vote-choice-text small{font-size:10.5px;color:#788393;display:block}
+.match-vote-radio{color:#d71928;font-size:17px}
+.match-vote-bar{height:6px;background:#f1e5e5;border-radius:9px;overflow:hidden;margin-top:6px}
+.match-vote-bar span{display:block;background:#d71928;height:100%;border-radius:9px}
+.match-vote-page .match-vote-action{width:100%;border-radius:12px;margin:2px 0 12px}
+.match-vote-result{color:#b71424;font-weight:800;font-size:12px}

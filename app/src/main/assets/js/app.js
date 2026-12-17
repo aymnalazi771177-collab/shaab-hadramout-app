@@ -45,6 +45,20 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Keep the latest real club content available when the device is offline.
     const CLUB_CACHE_PREFIX = 'shaab_club_content_v2:';
+    const clubRequests = new Map(), clubRequestQueue = [];
+    let activeClubRequests = 0;
+    const priorityClubPaths = new Set(['/api/news','/api/carousel','/api/matches','/api/reels','/api/ads','/api/sections?section=spotlight']);
+    function pumpClubRequests() {
+        clubRequestQueue.sort((a,b)=>b.priority-a.priority);
+        while(activeClubRequests<4 && clubRequestQueue.length) {
+            const task=clubRequestQueue.shift();
+            activeClubRequests++;
+            Promise.resolve().then(task.run).then(task.resolve,task.reject).finally(()=>{activeClubRequests--;pumpClubRequests()});
+        }
+    }
+    function sameClubContent(a,b) {
+        return !!a && !!b && JSON.stringify(a)===JSON.stringify(b);
+    }
     function readClubSnapshot(key) {
         try { const raw=localStorage.getItem(CLUB_CACHE_PREFIX+key); return raw ? JSON.parse(raw) : null; }
         catch(error) { return null; }
@@ -54,104 +68,73 @@ document.addEventListener('DOMContentLoaded', function() {
         catch(error) { console.warn('Unable to save offline club data:', key, error); }
     }
 
-    // Warm images from every already-rendered app section during the logo intro.
-    // Limit concurrency and total count to avoid overwhelming mobile connections.
+    // Prepare offline images gradually; never force off-screen sections to load eagerly.
+    let imageWarmRunning=false, imageWarmPending=false;
+    const warmedImages=new Set();
+    const validWarmUrl=value=>{
+        const raw=String(value||'').trim();
+        if(!/^(https?:\/\/|\/api\/media\/|images\/)/i.test(raw))return '';
+        if(!/\.(avif|bmp|gif|jpe?g|png|svg|webp)(?:[?#]|$)/i.test(raw))return '';
+        try{return raw.startsWith('images/')?new URL(raw,location.href).href:resolveClubMediaUrl(raw)}catch{return ''}
+    };
     async function preloadAppImages() {
-        const urls = new Set();
-        const addImageUrl = value => {
-            const raw = String(value || '').trim();
-            if (!raw || /^(data:|blob:|javascript:)/i.test(raw)) return;
-            let resolved = raw;
-            try {
-                if (!/^https?:\/\//i.test(raw)) {
-                    resolved = raw.startsWith('images/')
-                        ? new URL(raw, location.href).href
-                        : resolveClubMediaUrl(raw);
-                }
-                const parsed = new URL(resolved, location.href);
-                if (parsed.protocol === 'https:' || parsed.protocol === 'http:') urls.add(parsed.href);
-            } catch (_) {}
-        };
-
-        // Include every image already rendered, even inside sections the visitor has not opened.
-        document.querySelectorAll('.app-page img[src], #storiesScrollContainer img[src], #sliderWrapper img[src], video[poster]').forEach(element => {
-            const value = element.tagName === 'VIDEO' ? element.poster : (element.currentSrc || element.src);
-            if (element.tagName === 'IMG') {
-                element.loading = 'eager';
-                element.decoding = 'async';
-            }
-            addImageUrl(value);
-        });
-
-        // Also collect image URLs directly from every saved CMS snapshot, including hidden galleries.
-        const imageField = /(image|thumbnail|thumb|cover|poster|avatar|logo|photo)/i;
-        const imageUrlField = /^(url|src|href|path|media_url)$/i;
-        const imageExtension = /\.(avif|bmp|gif|jpe?g|png|svg|webp)(?:[?#]|$)/i;
-        const scanSnapshot = (value, key = '', forceImage = false, mediaType = '') => {
-            if (typeof value === 'string') {
-                if (imageField.test(key) ||
-                    (mediaType === 'image' && imageUrlField.test(key)) ||
-                    (forceImage && (imageUrlField.test(key) || imageExtension.test(value))) ||
-                    imageExtension.test(value)) addImageUrl(value);
-                return;
-            }
-            if (Array.isArray(value)) {
-                value.forEach(item => scanSnapshot(item, key, forceImage || /^(images|gallery|photos|albums)$/i.test(key), mediaType));
-                return;
-            }
-            if (!value || typeof value !== 'object') return;
-            const currentType = String(value.media_type || value.type || mediaType || '').toLowerCase();
-            Object.entries(value).forEach(([childKey, childValue]) => {
-                scanSnapshot(childValue, childKey, forceImage || /^(images|gallery|photos|albums)$/i.test(childKey), currentType);
-            });
-        };
+        if(imageWarmRunning){imageWarmPending=true;return}
+        if(navigator.onLine===false || document.hidden)return;
+        imageWarmRunning=true;
         try {
-            for (let index = 0; index < localStorage.length; index++) {
-                const key = localStorage.key(index);
-                if (!key || !key.startsWith('shaab_club_content_v2:')) continue;
-                try { scanSnapshot(JSON.parse(localStorage.getItem(key) || 'null')); } catch (_) {}
-            }
-        } catch (_) {}
-
-        const imageUrls = Array.from(urls);
-        if (!imageUrls.length) return;
-
-        // Wait briefly for the service worker to control this page so each image is saved offline.
-        if ('serviceWorker' in navigator) {
-            try {
-                await Promise.race([
-                    navigator.serviceWorker.ready.then(() => {
-                        if (navigator.serviceWorker.controller) return;
-                        return new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
-                    }),
-                    new Promise(resolve => setTimeout(resolve, 5000))
-                ]);
-            } catch (_) {}
-        }
-
-        let next = 0;
-        const workers = Array.from({ length: Math.min(4, imageUrls.length) }, async () => {
-            while (next < imageUrls.length) {
-                const url = imageUrls[next++];
-                await new Promise(resolve => {
-                    let finished = false;
-                    const finish = () => {
-                        if (finished) return;
-                        finished = true;
-                        clearTimeout(timeout);
-                        resolve();
-                    };
-                    const timeout = setTimeout(finish, 15000);
-                    const image = new Image();
-                    image.onload = image.onerror = finish;
-                    image.src = url;
-                    if (image.complete) finish();
+            const urls=new Set();
+            const add=v=>{const url=validWarmUrl(v);if(url&&!warmedImages.has(url))urls.add(url)};
+            const collect=root=>root?.querySelectorAll('img[src],video[poster]').forEach(el=>add(el.tagName==='VIDEO'?el.poster:el.currentSrc||el.src));
+            collect(document.getElementById('homePage'));
+            collect(document.querySelector('.app-page.active'));
+            document.querySelectorAll('.app-page:not(.active)').forEach(collect);
+            const scan=(value,key='')=>{
+                if(typeof value==='string'){
+                    if(/(?:images|photos|gallery)_json$/i.test(key)){
+                        try{scan(JSON.parse(value),key.replace(/_json$/i,''))}catch{}
+                    }else add(value);
+                    return;
+                }
+                if(Array.isArray(value)){value.forEach(v=>scan(v,key));return}
+                if(value&&typeof value==='object')Object.entries(value).forEach(([k,v])=>scan(v,k));
+            };
+            try{
+                for(let i=0;i<localStorage.length;i++){
+                    const key=localStorage.key(i);
+                    if(key?.startsWith(CLUB_CACHE_PREFIX)){
+                        try{scan(JSON.parse(localStorage.getItem(key)||'null'))}catch{}
+                    }
+                }
+            }catch{}
+            // Only idle, low-priority transfers; viewed content always has precedence.
+            for(const url of urls){
+                if(navigator.onLine===false||document.hidden)break;
+                try{if('caches' in window&&await caches.match(url)){warmedImages.add(url);continue}}catch{}
+                await new Promise(resolve=>setTimeout(resolve,350));
+                if(navigator.onLine===false||document.hidden)break;
+                await new Promise(resolve=>{
+                    let done=false;
+                    const image=new Image();
+                    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);image.onload=image.onerror=null;if(ok)warmedImages.add(url);resolve()};
+                    const timer=setTimeout(()=>{image.removeAttribute('src');finish(false)},10000);
+                    image.fetchPriority='low';image.decoding='async';
+                    image.onload=()=>finish(true);image.onerror=()=>finish(false);
+                    image.src=url;
+                    if(image.complete)finish(image.naturalWidth>0);
                 });
             }
-        });
-        await Promise.allSettled(workers);
-        console.info('Offline image preparation completed:', imageUrls.length);
+        }finally{
+            imageWarmRunning=false;
+            if(imageWarmPending){imageWarmPending=false;scheduleImageWarm()}
+        }
     }
+    let warmTimer;
+    function scheduleImageWarm(){
+        clearTimeout(warmTimer);
+        warmTimer=setTimeout(()=>preloadAppImages(),7000);
+    }
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleImageWarm()});
+    window.addEventListener('online',scheduleImageWarm);
 
     // ============================================
     // 1. DATA STORE (Live Club Content Only)
@@ -310,9 +293,13 @@ document.addEventListener('DOMContentLoaded', function() {
     const escapeManagedText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const managedSectionPromises = new Map();
     const managedSectionReady = new Set();
+    const managedRendered = new Map();
     function renderManagedSection(key, payload) {
         const target = document.getElementById('managedContent-' + key);
         if (!target || !payload || !Array.isArray(payload.items)) return;
+        const signature=JSON.stringify(payload.items);
+        if(managedRendered.get(key)===signature)return;
+        managedRendered.set(key,signature);
         if (!payload.items.length) {
             target.innerHTML = '<div class="managed-empty">لا توجد مواد منشورة في قسم ' + escapeManagedText(MANAGED_SECTION_TITLES[key]) + ' حتى الآن.</div>';
             return;
@@ -320,7 +307,7 @@ document.addEventListener('DOMContentLoaded', function() {
         target.innerHTML = payload.items.map(item => {
             const title = escapeManagedText(item.title);
             const body = escapeManagedText(item.content);
-            const image = item.image_url ? '<img src="' + escapeManagedText(item.image_url) + '" alt="' + title + '" loading="eager" decoding="async">' : '';
+            const image = item.image_url ? '<img src="' + escapeManagedText(item.image_url) + '" alt="' + title + '" loading="lazy" decoding="async">' : '';
             let gallery = [];
             try { gallery = Array.isArray(item.images) ? item.images : JSON.parse(item.images_json || '[]'); } catch (error) { gallery = []; }
             gallery = gallery.map(value => typeof value === 'string' ? value : value?.url).filter(Boolean);
@@ -497,7 +484,7 @@ document.addEventListener('DOMContentLoaded', function() {
             try {
                 const payload = await clubGet(apiPath);
                 if (!payload.success || !Array.isArray(payload.items)) throw new Error(payload.message || 'تعذر تحميل المحتوى');
-                renderManagedSection(key, payload);
+                if(!sameClubContent(cached,payload)) renderManagedSection(key, payload);
                 managedSectionReady.add(key);
             } catch (error) {
                 if (!cached) target.innerHTML = '<div class="managed-error">' + escapeManagedText(error.message || 'تعذر تحميل القسم حالياً') + '</div>';
@@ -737,10 +724,13 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Load club-managed Reels from the club CMS; keep the built-in preview stories as fallback.
-    async function loadClubReels() {
+    let renderedReels=null;
+    function applyClubReels(payload) {
         try {
-            const payload = await clubGet('/api/reels');
             if (!payload.success || !Array.isArray(payload.reels)) return;
+            const signature=JSON.stringify(payload.reels);
+            if(renderedReels===signature)return;
+            renderedReels=signature;
             STORIES_DATA = payload.reels.map((group, index) => {
                 const stories = (group.stories || []).map((item, storyIndex) => ({
                     id: item.id,
@@ -769,7 +759,11 @@ document.addEventListener('DOMContentLoaded', function() {
             console.warn('Club Reels API unavailable; using built-in stories.', error);
         }
     }
-    loadClubReels();
+    async function loadClubReels() {
+        const cached=readClubSnapshot('/api/reels');
+        if(cached)applyClubReels(cached);
+        try{applyClubReels(await clubGet('/api/reels'))}catch(error){console.warn('Club Reels unavailable',error)}
+    }
 
     let currentStoryIdx = 0;
     let currentStoryItems = [];
@@ -1636,7 +1630,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const raw = String(url || (isClub ? 'images/logo.png' : '')).trim();
                 const safe = (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('/api/media/') || raw.startsWith('images/')) ? raw : '';
                 return safe
-                    ? `<img src="${safeMatchText(safe)}" alt="${safeMatchText(name)}" class="match-team-logo-img" loading="eager" fetchpriority="high" decoding="sync" onerror="this.outerHTML='<i class=&quot;fas fa-shield-halved&quot;></i>'">`
+                    ? `<img src="${safeMatchText(safe)}" alt="${safeMatchText(name)}" class="match-team-logo-img" loading="lazy" fetchpriority="auto" decoding="async" onerror="this.outerHTML='<i class=&quot;fas fa-shield-halved&quot;></i>'">`
                     : '<i class="fas fa-shield-halved"></i>';
             };
             container.innerHTML = MATCHES_UPCOMING.map(m => {
@@ -2271,6 +2265,10 @@ document.addEventListener('DOMContentLoaded', function() {
         slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
         getDots().forEach((dot, i) => dot.classList.toggle('active', i === index));
         currentSlide = index;
+        const currentImage=slides[index]?.querySelector('img');
+        const nextImage=slides[(index+1)%slides.length]?.querySelector('img');
+        if(currentImage){currentImage.loading='eager';currentImage.fetchPriority='high'}
+        if(nextImage&&nextImage!==currentImage){nextImage.loading='eager';nextImage.fetchPriority='low'}
     }
     function nextSlide() { goToSlide(currentSlide + 1); }
     function prevSlide() { goToSlide(currentSlide - 1); }
@@ -2451,12 +2449,10 @@ document.addEventListener('DOMContentLoaded', function() {
     const CLUB_API_BASE = 'https://shaab-hadramout.pages.dev';
 
     // Optional sponsored banners. Empty or expired slots stay fully collapsed.
-    async function loadClubAds() {
+    function applyClubAds(data) {
         const slots = [1, 2, 3].map(number => document.getElementById('clubAdSlot' + number));
         try {
-            const response = await fetch(CLUB_API_BASE + '/api/ads?refresh=' + Date.now(), { cache: 'no-store' });
-            const data = await response.json();
-            if (!response.ok || data.success === false || !Array.isArray(data.ads)) return;
+            if (!data || data.success === false || !Array.isArray(data.ads)) return;
             const today = new Date();
             const localToday = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
             const activeAds = new Map();
@@ -2466,10 +2462,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     (ad.start_date && ad.start_date > localToday) || (ad.end_date && ad.end_date < localToday)) return;
                 activeAds.set(n, ad);
             });
-            await Promise.all(slots.map(async (slot, index) => {
+            slots.forEach((slot, index) => {
                 if (!slot) return;
                 const ad = activeAds.get(index + 1);
-                if (!ad) { slot.hidden = true; slot.replaceChildren(); return; }
+                if (!ad) { slot.hidden = true; slot.replaceChildren(); delete slot.dataset.adSignature; return; }
+                const signature=JSON.stringify([ad.image_url,ad.target_url||'']);
+                if(slot.dataset.adSignature===signature&&!slot.hidden&&slot.firstElementChild)return;
+                slot.dataset.adSignature=signature;
                 const frame = document.createElement(ad.target_url ? 'a' : 'div');
                 frame.className = 'club-ad-frame';
                 if (ad.target_url) {
@@ -2482,9 +2481,9 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
                 const image = document.createElement('img');
                 image.alt = 'إعلان';
-                image.loading = 'eager'; image.decoding = 'async'; image.fetchPriority = 'low';
+                image.loading = index===0?'eager':'lazy'; image.decoding = 'async'; image.fetchPriority = index===0?'high':'auto';
                 image.onerror = () => {
-                    if (slot.firstElementChild === frame) { slot.hidden = true; slot.replaceChildren(); }
+                    if (slot.firstElementChild === frame) { slot.hidden = true; slot.replaceChildren(); delete slot.dataset.adSignature; }
                 };
                 frame.append(image);
                 // Attach the banner to the visible document before setting src.
@@ -2495,11 +2494,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (image.complete && image.naturalWidth === 0) {
                     slot.hidden = true;
                     slot.replaceChildren();
+                    delete slot.dataset.adSignature;
                 }
-            }));
+            });
         } catch (error) { console.warn('Club ads refresh failed; keeping current banners.', error); }
     }
-    loadClubAds();
+    async function loadClubAds(){
+        const saved=readClubSnapshot('/api/ads');
+        if(saved)applyClubAds(saved);
+        try{applyClubAds(await clubGet('/api/ads'))}catch(error){console.warn('Club ads unavailable; keeping cached ads.',error)}
+    }
+
 
     // Real Web Push preferences: keep controls clickable even if setup is temporarily unavailable.
     const PUSH_PREFS_KEY = "shaab_push_preferences_v1";
@@ -3091,19 +3096,29 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     const clubEscape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-    async function clubGet(path) {
-        const cacheKey = path.replace(/([?&])refresh=[^&]*/g, '$1').replace(/[?&]$/, '');
-        try {
-            const response = await fetch(CLUB_API_BASE + path + (path.includes('?') ? '&' : '?') + 'refresh=' + Date.now(), { cache: 'no-store' });
-            const data = await response.json();
-            if (!response.ok || data.success === false) throw new Error(data.message || 'تعذر تحميل بيانات النادي');
-            saveClubSnapshot(cacheKey, data);
-            return data;
-        } catch (error) {
-            const cached = readClubSnapshot(cacheKey);
-            if (cached) return cached;
-            throw error;
-        }
+    function clubGet(path) {
+        const cacheKey=path.replace(/([?&])refresh=[^&]*/g,'$1').replace(/[?&]$/,'');
+        if(clubRequests.has(cacheKey))return clubRequests.get(cacheKey);
+        const cached=readClubSnapshot(cacheKey);
+        if(navigator.onLine===false)return cached?Promise.resolve(cached):Promise.reject(Error("غير متصل بالإنترنت"));
+        const promise=new Promise((resolve,reject)=>{
+            clubRequestQueue.push({priority:priorityClubPaths.has(cacheKey)?2:1,resolve,reject,run:async()=>{
+                const ctrl=new AbortController();
+                const timer=setTimeout(()=>ctrl.abort(),15000);
+                try{
+                    const response=await fetch(CLUB_API_BASE+path+(path.includes('?')?'&':'?')+'refresh='+Date.now(),{cache:'no-store',signal:ctrl.signal});
+                    const data=await response.json();
+                    if(!response.ok||data.success===false)throw Error(data.message||'تعذر تحميل بيانات النادي');
+                    if(!sameClubContent(cached,data))saveClubSnapshot(cacheKey,data);
+                    return data;
+                }catch(error){const last=readClubSnapshot(cacheKey);if(last)return last;throw error}
+                finally{clearTimeout(timer)}
+            }});
+        });
+        clubRequests.set(cacheKey,promise);
+        promise.then(()=>clubRequests.delete(cacheKey),()=>clubRequests.delete(cacheKey));
+        pumpClubRequests();
+        return promise;
     }
 
     // Live stream: read the exact settings saved from the owner dashboard.
@@ -3277,11 +3292,12 @@ document.addEventListener('DOMContentLoaded', function() {
     function refreshHomeNews() {
         const wrap = document.querySelector('.news-cards-container');
         if (!wrap) return;
-        wrap.innerHTML = NEWS_ALL.length ? NEWS_ALL.slice(0, 3).map(n =>
+        const markup = NEWS_ALL.length ? NEWS_ALL.slice(0, 3).map(n =>
             '<div class="news-card" data-news-id="' + n.id + '" onclick="openArticleModal(' + n.id + ')">' +
-            '<div class="news-card-image"><img src="' + clubEscape(n.img) + '" alt="' + clubEscape(n.title) + '" loading="eager" fetchpriority="high" decoding="sync"></div>' +
+            '<div class="news-card-image"><img src="' + clubEscape(n.img) + '" alt="' + clubEscape(n.title) + '" loading="eager" fetchpriority="high" decoding="async"></div>' +
             '<div class="news-card-content"><span class="slide-category" style="margin-bottom:4px;font-size:9.5px;padding:2px 8px;">' + clubEscape(n.cat) + '</span><h4>' + clubEscape(n.title) + '</h4><div class="news-date"><span>' + clubEscape(n.date) + '</span> <i class="far fa-clock"></i></div></div></div>'
         ).join('') : '<div class="empty-state">لا توجد أخبار محفوظة على هذا الجهاز حتى الآن.</div>';
+        if(wrap.__clubMarkup!==markup){wrap.innerHTML=markup;wrap.__clubMarkup=markup}
     }
     function getSportsOtherSourceLabel(item) {
         const labels = {
@@ -3501,7 +3517,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const teamBlock = (name, logo, side) => {
                     const src = safeUrl(logo);
                     return `<div class="team team-${side}">
-                        <div class="team-logo-container"><div class="team-logo-img">${src ? `<img src="${safeText(src)}" alt="${safeText(name)}" class="official-logo-img" loading="eager" fetchpriority="high" decoding="sync">` : '<i class="fas fa-shield-halved"></i>'}</div></div>
+                        <div class="team-logo-container"><div class="team-logo-img">${src ? `<img src="${safeText(src)}" alt="${safeText(name)}" class="official-logo-img" loading="eager" fetchpriority="high" decoding="async">` : '<i class="fas fa-shield-halved"></i>'}</div></div>
                         <span class="team-name">${safeText(name)}</span>
                     </div>`;
                 };
@@ -3662,7 +3678,7 @@ document.addEventListener('DOMContentLoaded', function() {
         window.__clubCarouselItems = slides;
         wrapper.innerHTML = slides.map((item,index) =>
             '<div class="slide ' + (index === 0 ? 'active' : '') + '" data-cms-slide="' + clubEscape(item.id) + '" role="button" tabindex="0" aria-label="فتح خبر: ' + clubEscape(item.title || 'أخبار النادي') + '">' +
-            '<img class="slide-image" src="' + clubEscape(item.image_url) + '" alt="' + clubEscape(item.title || 'أخبار النادي') + '" loading="eager" fetchpriority="' + (index === 0 ? 'high' : 'auto') + '" decoding="sync">' +
+            '<img class="slide-image" src="' + clubEscape(item.image_url) + '" alt="' + clubEscape(item.title || 'أخبار النادي') + '" loading="' + (index === 0 ? 'eager' : 'lazy') + '" fetchpriority="' + (index === 0 ? 'high' : 'low') + '" decoding="async">' +
             '<div class="slide-overlay"><span class="slide-category">أخبار النادي</span><h3>' + clubEscape(item.title || '') + '</h3></div></div>'
         ).join('');
         const dots = document.getElementById('sliderDots');
@@ -3731,7 +3747,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const rows = data.items || [];
             target.innerHTML = '<h4><i class="fas fa-store text-red"></i> منتجات المتجر الرسمي</h4>' +
                 (rows.length ? rows.map(item => '<article class="managed-content-card">' +
-                    (item.image_url ? '<img src="' + clubEscape(item.image_url) + '" alt="' + clubEscape(item.title) + '">' : '') +
+                    (item.image_url ? '<img src="' + clubEscape(item.image_url) + '" alt="' + clubEscape(item.title) + '" loading="lazy" decoding="async">' : '') +
                     (item.media_url ? (/\.(mp4|webm|mov)(\?|$)/i.test(item.media_url) ? '<video controls playsinline src="' + clubEscape(item.media_url) + '"></video>' : '') : '') +
                     '<div class="managed-content-body"><h3>' + clubEscape(item.title) + '</h3>' +
                     (item.content ? '<p>' + clubEscape(item.content) + '</p>' : '') +
@@ -3884,6 +3900,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if(event.key==='Escape')closeTournamentPicker();
     });
     document.addEventListener('change', event => { if(event.target?.id==='publicTournamentSelect'){selectedPublicTournament=event.target.value;renderTournamentPicker();loadPublicTournamentStandings(selectedPublicTournament);} });
+    const renderedClubJobs=new Map();
     async function loadAllClubContent() {
         const jobs = [
             ['/api/news', d => applyClubNews(d.news)],
@@ -3899,22 +3916,20 @@ document.addEventListener('DOMContentLoaded', function() {
             ['/api/history', d => loadClubHistory(d)],
             ['/api/legends', d => { CLUB_LEGENDS = Array.isArray(d.legends) ? d.legends : []; renderClubLegends(); }]
         ];
-        // Display the last saved real CMS content first, then refresh it online.
-        await Promise.allSettled(jobs.map(async job => {
-            const cached = readClubSnapshot(job[0]);
-            if (cached) { try { job[1](cached); } catch(error) { console.warn('Cached content render failed:', job[0], error); } }
+        const apply=(job,data)=>{
+            if(!data)return;
+            const signature=JSON.stringify(data);
+            if(renderedClubJobs.get(job[0])===signature)return;
+            job[1](data);
+            renderedClubJobs.set(job[0],signature);
+        };
+        // Paint saved data immediately, then prioritize home data over other sections.
+        jobs.forEach(job=>{const cached=readClubSnapshot(job[0]);if(cached){try{apply(job,cached)}catch(error){console.warn('Cached content render failed:',job[0],error)}}});
+        const refreshGroup=group=>Promise.allSettled(group.map(async job=>{
+            try{apply(job,await clubGet(job[0]))}catch(error){console.warn('CMS section unavailable; keeping saved content:',job[0],error)}
         }));
-        const refreshGroup = async group => Promise.allSettled(group.map(async job => {
-            try {
-                const data = await clubGet(job[0]);
-                saveClubSnapshot(job[0], data);
-                job[1](data);
-            } catch (error) {
-                console.warn('CMS section unavailable; keeping saved content: ' + job[0], error);
-            }
-        }));
-        // Prepare every shared CMS feed together during the opening screen.
-        await refreshGroup(jobs);
+        await refreshGroup(jobs.filter(job=>priorityClubPaths.has(job[0])));
+        await refreshGroup(jobs.filter(job=>!priorityClubPaths.has(job[0])));
         await loadClubNotifications();
     }
     // Native-style pull down refresh: reload current CMS data without leaving the screen.
@@ -4016,6 +4031,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
             Promise.allSettled([loadAllClubContent(), loadClubReels(), refreshAllSportsNews(), loadClubAds(), window.Madraj?.refresh()])
                 .then(() => {
+                    scheduleImageWarm();
                     setState('done', 'تم تحديث البيانات', 'fa-check');
                 })
                 .finally(() => {
@@ -4036,19 +4052,20 @@ document.addEventListener('DOMContentLoaded', function() {
     setupPullToRefresh();
     window.Madraj?.init({navigate:navigateToPage, token:()=>localStorage.getItem(FAN_TOKEN_KEY)||'',
         user:()=>fanCurrentUser, notify:showToast});
-    // Fetch all section data first, then warm their images while the logo intro is visible.
+    // Prioritize the home feed; warm off-screen images gradually after content loads.
     const startupTasks = [
+        loadClubAds(),
+        loadClubReels(),
         loadAllClubContent(),
         loadPublicTournaments(),
         loadClubStore(),
-        loadClubReels(),
         ...Object.keys(MANAGED_SECTION_PAGES).map(key => loadManagedSection(key))
     ];
     Promise.allSettled(startupTasks).then(() => {
         // Merge the seven sports feeds into the main news list after their first load.
         refreshSportsNewsFromSnapshots();
         // Do not delay entry to the app; image warming continues in the background.
-        preloadAppImages();
+        scheduleImageWarm();
     });
     }
 

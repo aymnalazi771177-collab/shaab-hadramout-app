@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v40-spotlight-phrase';
+const CACHE_NAME = 'shaab-hadramout-v41-performance';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -37,7 +37,7 @@ const ASSETS = [
   'js/madraj-common.js?v=photo-1',
   'js/madraj-cache.js?v=photo-1',
   'js/madraj.js?v=audience-badge-1',
-  'js/app.js?v=spotlight-2',
+  'js/app.js?v=performance-1',
   'manifest.json'
 ];
 
@@ -59,11 +59,32 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.filter((key) => key !== CACHE_NAME && key !== MEDIA_CACHE).map((key) => caches.delete(key))
+      keys.filter((key) => key.startsWith('shaab-hadramout-v') && key !== CACHE_NAME).map((key) => caches.delete(key))
     ))
   );
   self.clients.claim();
 });
+
+const imageInflight = new Map();
+const imageRefreshAt = new Map();
+function fetchImageOnce(request,cache,immutable) {
+  const key = request.url + '|' + request.mode + '|' + request.credentials;
+  if (!imageInflight.has(key)) {
+    const pending = (async () => {
+      try {
+        const response = await fetch(request);
+        if (response.status === 200 || response.type === 'opaque') {
+          if (!immutable) imageRefreshAt.set(request.url,Date.now());
+          if (cache) await cache.put(request,response.clone()).catch(() => {});
+        }
+        return response;
+      } catch { return null; }
+    })();
+    imageInflight.set(key,pending);
+    pending.then(() => imageInflight.delete(key), () => imageInflight.delete(key));
+  }
+  return imageInflight.get(key).then(response => response?.clone() || null);
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -86,8 +107,28 @@ self.addEventListener('fetch', (event) => {
     })());
     return;
   }
-  // Keep images, video posters, and audio files that the user has already opened.
-  if (request.destination === 'image' || request.destination === 'video' || request.destination === 'audio') {
+  // Public immutable uploads have unique filenames; serve their local copy without
+  // a redundant transfer. Other image URLs can change, so refresh them in the
+  // background at a bounded interval. Never cache failed/partial responses.
+  if (request.destination === 'image') {
+    const cachePromise = caches.open(MEDIA_CACHE).catch(() => null);
+    const cachedPromise = cachePromise.then(cache => cache?.match(request)).catch(() => null);
+    const refresh = Promise.all([cachePromise,cachedPromise]).then(([cache,cached]) => {
+      const immutable = url.hostname === 'shaab-hadramout.pages.dev' &&
+        /^\/api\/media\/[a-f0-9-]{36}\.(jpg|png|webp|gif)$/i.test(url.pathname);
+      if (cached && immutable) return null;
+      if (cached && Date.now() - (imageRefreshAt.get(request.url) || 0) < 1800000) return null;
+      return fetchImageOnce(request,cache,immutable);
+    });
+    event.waitUntil(refresh.then(() => undefined, () => undefined));
+    event.respondWith(cachedPromise.then(async cached =>
+      cached || (await refresh) || new Response('', {status:503,statusText:'Offline media unavailable'})
+    ));
+    return;
+  }
+
+  // Preserve existing video and audio behavior.
+  if (request.destination === 'video' || request.destination === 'audio') {
     const refreshMedia = caches.open(MEDIA_CACHE).then((cache) =>
       fetch(request).then((response) => {
         if (response && (response.ok || response.type === 'opaque')) cache.put(request, response.clone()).catch(() => {});

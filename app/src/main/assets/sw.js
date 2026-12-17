@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v35-fixture';
+const CACHE_NAME = 'shaab-hadramout-v36-fixture-type';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -30,7 +30,7 @@ const ICON_ASSETS = [
 const ASSETS = [
   'index.html',
   'css/style.css',
-  'css/style.css?v=fixture-1',
+  'css/style.css?v=fixture-type-1',
   'js/app.js',
   'css/madraj.css?v=madraj-live-1',
   'js/photo-lossless.js?v=1',

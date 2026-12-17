@@ -207,7 +207,138 @@ function showView(key){if(storageRefreshTimer){clearInterval(storageRefreshTimer
 $("madrajAdmin").classList.toggle("active",key==="madraj");
 if(key!=="madraj")window.MadrajAdmin?.leave();$("storage").classList.toggle("active",key==="storage");$("pageTitle").textContent=names[key]||"لوحة الإدارة";$("sidebar").classList.remove("open");if(key==="madraj"){window.MadrajAdmin.open(token)}else if(key==="storage"){loadStorageUsage();storageRefreshTimer=setInterval(()=>{if(current==="storage"&&!document.hidden)loadStorageUsage()},30000)}else if(key!=="overview")loadSection(key);else loadStats();window.scrollTo({top:0,behavior:"smooth"})}
 function fieldHtml(f,data,create){if(f.createOnly&&!create)return "";const value=data[f.name]??(f.name==="active"?1:f.name==="sort_order"?0:f.name==="is_home"?"1":f.name==="readiness"?90:f.name==="nationality"?"يمني":"");const required=f.required&&!(f.optionalEdit&&!create);let control="";if(f.type==="textarea")control="<textarea name='"+f.name+"' "+(required?"required":"")+">"+esc(value)+"</textarea>";else if(f.type==="select")control="<select name='"+f.name+"'>"+f.options.map(o=>"<option value='"+esc(o[0])+"' "+(String(value)===String(o[0])?"selected":"")+">"+esc(o[1])+"</option>").join("")+"</select>";else if(f.type==="checkbox")control="<label class='check-field'><input type='checkbox' name='"+f.name+"' "+(value===true||Number(value)===1||value==="1"?"checked":"")+"><span>"+esc(f.label)+"</span></label>";else if(f.type==="permissions")control="<div class='permission-grid'>"+permissions.map(p=>"<label><input type='checkbox' name='permission' value='"+p[0]+"' "+((data.permissions||[]).includes(p[0])?"checked":"")+">"+esc(p[1])+"</label>").join("")+"</div>";else if(f.type==="file")control="<input type='file' name='"+f.name+"' accept='"+esc(f.accept||"*/*")+"' "+(f.multiple?"multiple":"")+"><small>"+esc(f.hint||"يمكنك اختيار ملف من جهازك أو تركه فارغاً للاحتفاظ بالرابط الحالي.")+"</small>";else if(f.type==="time"){const parts=String(value||"").match(/^(\\d{1,2}):(\\d{2})$/);let hour="",minute="00",period="AM";if(parts){const h=Number(parts[1]);hour=String(h%12||12);period=h>=12?"PM":"AM";minute=parts[2]}control="<div class='match-time-picker' style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'><select data-time-hour aria-label='الساعة'><option value=''>الساعة</option>"+Array.from({length:12},(_,i)=>"<option value='"+(i+1)+"' "+(hour===String(i+1)?"selected":"")+">"+(i+1)+"</option>").join("")+"</select><span>:</span><select data-time-minute aria-label='الدقائق'>"+Array.from({length:12},(_,i)=>String(i*5).padStart(2,"0")).map(m=>"<option value='"+m+"' "+(minute===m?"selected":"")+">"+m+"</option>").join("")+"</select><select data-time-period aria-label='الفترة'><option value='AM' "+(period==="AM"?"selected":"")+">صباحاً</option><option value='PM' "+(period==="PM"?"selected":"")+">مساءً</option></select></div><input type='hidden' name='"+f.name+"' value='"+esc(value)+"'>";}else control="<input name='"+f.name+"' type='"+(f.type||"text")+"' value='"+esc(value)+"' "+(required?"required":"")+(f.type==="number"?" min='0'":"")+">";const isCheck=f.type==="checkbox";return "<div class='form-field "+(f.full?"full":"")+(isCheck?" full":"")+"'>"+(isCheck?"":("<label>"+esc(f.label)+(required?" *":"")+"</label>"))+control+"</div>"}
-async function openEditor(item=null){if(current==="reels"){openReelsEditor(item);return}if(current==="history"&& !item)return;editing=item?item.id:null;const create=!item;let list=fields[current]||(configs[current]?.generic?fields.section:null);if(!list)return;const source=item||{};$("modalTitle").textContent=(create?"إضافة ":"تعديل ")+(names[current]||"محتوى");$("formFields").innerHTML="<div class='form-grid'>"+list.map(f=>fieldHtml(f,source,create)).join("")+"</div>";if(current==="matches"){const timePicker=$("formFields").querySelector(".match-time-picker");if(timePicker){const hidden=timePicker.parentElement.querySelector("input[name=match_time]");const syncTime=()=>{const h=Number(timePicker.querySelector("[data-time-hour]").value),m=timePicker.querySelector("[data-time-minute]").value,p=timePicker.querySelector("[data-time-period]").value;if(!h){hidden.value="";return}let hour=h%12;if(p==="PM")hour+=12;hidden.value=String(hour).padStart(2,"0")+":"+m};timePicker.addEventListener("change",syncTime);syncTime();}
+// A mobile picker may revoke a previous selection as soon as it opens again.
+// Snapshot the bytes in this editor only. Never keep a device-backed File for upload.
+let matchLogos=null;
+async function copyMatchLogo(file,label){
+ if(file.size>32000000)throw Error("حجم "+label+" كبير جداً. اختر صورة أصغر");
+ let bytes;
+ try{
+  bytes=await file.arrayBuffer();
+ }catch{
+  try{
+   bytes=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=reader.onabort=()=>reject(reader.error);
+    reader.readAsArrayBuffer(file);
+   });
+  }catch{}
+ }
+ if(!bytes?.byteLength||(file.size&&bytes.byteLength!==file.size)){
+  throw Error("تعذّرت قراءة "+label+". اختر الصورة مجدداً من ملفات الجهاز");
+ }
+ // Some Android pickers supply no MIME type. Use the image header instead.
+ const header=new Uint8Array(bytes,0,Math.min(bytes.byteLength,12));
+ const magic=String.fromCharCode(...header);
+ const type=magic.startsWith("\xff\xd8\xff")?"image/jpeg":
+  magic.startsWith("\x89PNG\r\n\x1a\n")?"image/png":
+  magic.startsWith("RIFF")&&magic.slice(8)==="WEBP"?"image/webp":
+  /^GIF8[79]a/.test(magic)?"image/gif":"";
+ if(!type){
+  throw Error("اختر "+label+" بصيغة JPG أو PNG أو WebP أو GIF");
+ }
+ const copy=new File([bytes],file.name,{type,lastModified:file.lastModified});
+ let ready;
+ try{ready=await window.ClubPhotos.optimise(copy)}
+ catch{throw Error("تعذّر تجهيز "+label+". اختر الصورة مجدداً")}
+ if(!ready?.size||ready.size>8*1024*1024)throw Error("اختر صورة صالحة بحجم لا يتجاوز 8 ميجابايت بعد الضغط لـ"+label);
+ return ready;
+}
+function startMatchLogos(form){
+ const state={saving:false,slots:[]};
+ matchLogos=state;
+ for(const [key,label] of [["opponent","شعار المنافس"],["home","شعار النادي"]]){
+  const input=form.querySelector('[name="'+key+'_logo_file"]');
+  const note=input.nextElementSibling,initial=note.textContent;
+  const clear=document.createElement("button");
+  clear.type="button";clear.textContent="إلغاء اختيار الصورة";clear.hidden=true;
+  clear.className="cancel-btn";note.after(clear);
+  note.setAttribute("role","status");
+  const slot={input,label,urlKey:key+"_logo_url",job:null};
+  state.slots.push(slot);
+  function select(){
+   const file=input.files?.[0];
+   slot.job=null;
+   note.style.color="";clear.hidden=!file;
+   if(!file){note.textContent=initial;return}
+   const job={};
+   slot.job=job;
+   note.textContent="جارٍ تجهيز "+label+"…";
+   job.ready=copyMatchLogo(file,label).then(copy=>{
+    if(matchLogos!==state||slot.job!==job)return;
+    job.file=copy;note.textContent=label+" جاهز للحفظ";
+   },error=>{
+    if(matchLogos!==state||slot.job!==job)return;
+    input.value=""; // Allow re-selecting the same path after an OS read failure.
+    job.error=error.message;
+    note.textContent=job.error;note.style.color="#b4232b";
+   });
+  }
+  input.addEventListener("change",select);
+  clear.addEventListener("click",()=>{if(!state.saving){input.value="";select()}});
+  slot.clear=clear;
+  slot.select=select;
+ }
+}
+async function uploadMatchLogos(state,data){
+ const chosen=state.slots.filter(s=>s.job);
+ await Promise.all(chosen.map(s=>s.job.ready));
+ const missing=chosen.find(s=>!s.job.file);
+ if(missing)throw Error(missing.job.error||"أعد اختيار "+missing.label);
+ const pending=chosen.filter(s=>!s.job.url);
+ if(pending.length){
+  // /api/media checks all files before writing and rolls back partial uploads.
+  const fd=new FormData();
+  fd.append("scope","matches");
+  for(const s of pending)fd.append("images",s.job.file);
+  const result=await api("/api/media",{method:"POST",body:fd});
+  if(result.media?.length!==pending.length||!result.media.every(m=>m?.url))throw Error("لم يكتمل رفع الشعارات. أعد المحاولة");
+  // Reuse these URLs if the match request fails and the operator retries.
+  pending.forEach((s,i)=>{s.job.url=result.media[i].url});
+ }
+ for(const s of chosen)data[s.urlKey]=s.job.url;
+}
+async function saveMatch(form){
+ const state=matchLogos;
+ if(!state||state.saving)return;
+ state.saving=true;
+ const submit=$("saveItem"),previous=submit.textContent;
+ let saved;
+ try{
+  for(const slot of state.slots){
+   if(!slot.job&&slot.input.files?.length)slot.select();
+   // Exclude the original OS file handles from FormData(form).
+   slot.input.disabled=slot.clear.disabled=true;
+  }
+  submit.disabled=true;submit.textContent="جارٍ الحفظ…";
+  $("formFields").inert=true;
+  const d=valueFromForm(form);
+  const holder=form.querySelector("#lineupPlayerRows")?.closest(".form-field");
+  if(holder&&!holder._getLineup)throw Error("تعذّر تحميل التشكيلة. افتح نموذج المباراة مجدداً قبل الحفظ");
+  d.lineup=holder?holder._getLineup():[];
+  if(d.lineup.length>11)throw Error("يمكن اختيار 11 لاعباً فقط في التشكيلة.");
+  const participants=form.querySelector("#playedPlayersList")?.closest(".form-field");
+  d.played_players=participants?participants._getPlayedPlayers():[];
+  if(d.status==="finished"&&!d.played_players.length)throw Error("حدد اللاعبين الذين شاركوا فعلياً قبل اعتماد انتهاء المباراة.");
+  const endpoint=configs.matches.endpoint+(editing===null?"":"?id="+encodeURIComponent(editing));
+  const method=editing===null?"POST":"PUT";
+  await uploadMatchLogos(state,d);
+  saved=await api(endpoint,{method,body:d});
+ }catch(error){
+  const message=["NotReadableError","SecurityError"].includes(error.name)?"تعذّرت قراءة الشعار. اختر الصورة مجدداً من ملفات الجهاز":error.message;
+  toast(message);setNotice(message,"error");return;
+ }finally{
+  state.saving=false;
+  for(const slot of state.slots)slot.input.disabled=slot.clear.disabled=false;
+  submit.disabled=false;submit.textContent=previous;
+  $("formFields").inert=false;
+ }
+ closeEditor();toast(cleanupMessage(saved,"تم حفظ البيانات بنجاح"));
+ await loadSection("matches");loadStats();
+}
+
+async function openEditor(item=null){if(current==="reels"){openReelsEditor(item);return}if(current==="history"&& !item)return;editing=item?item.id:null;const create=!item;let list=fields[current]||(configs[current]?.generic?fields.section:null);if(!list)return;const source=item||{};$("modalTitle").textContent=(create?"إضافة ":"تعديل ")+(names[current]||"محتوى");$("formFields").innerHTML="<div class='form-grid'>"+list.map(f=>fieldHtml(f,source,create)).join("")+"</div>";if(current==="matches"){startMatchLogos($("editorForm"));const timePicker=$("formFields").querySelector(".match-time-picker");if(timePicker){const hidden=timePicker.parentElement.querySelector("input[name=match_time]");const syncTime=()=>{const h=Number(timePicker.querySelector("[data-time-hour]").value),m=timePicker.querySelector("[data-time-minute]").value,p=timePicker.querySelector("[data-time-period]").value;if(!h){hidden.value="";return}let hour=h%12;if(p==="PM")hour+=12;hidden.value=String(hour).padStart(2,"0")+":"+m};timePicker.addEventListener("change",syncTime);syncTime();}
 const holder=document.createElement("div");holder.className="form-field full";holder.innerHTML="<label>تحديد التشكيلة ومراكز اللاعبين (11 لاعباً كحد أقصى)</label><div id='lineupPlayerRows' style='display:grid;gap:10px'></div><small>اختر اللاعبين ثم حدد لكل لاعب مركزه الدقيق يميناً أو يساراً أو في الوسط. الصور وأرقام القمصان تظهر تلقائياً.</small>";$("formFields").querySelector(".form-grid").appendChild(holder);
 try{
  const data=await api("/api/players"),players=(data.players||[]).filter(p=>p.position!=="المدرب"),rows=holder.querySelector("#lineupPlayerRows");
@@ -223,7 +354,7 @@ try{
  const participantsHolder=document.createElement("div");participantsHolder.className="form-field full";participantsHolder.innerHTML="<label>اللاعبون الذين شاركوا فعلياً في المباراة (بما فيهم البدلاء)</label><div id='playedPlayersList' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px'></div><small>حدد كل لاعب دخل أرض الملعب. هؤلاء فقط سيظهرون للجمهور في تصويت رجل المباراة بعد انتهاء اللقاء.</small>";
  const playedList=participantsHolder.querySelector("#playedPlayersList");let played=[];try{played=Array.isArray(source.played_players)?source.played_players.map(Number):JSON.parse(source.played_players_json||"[]").map(Number)}catch{}
  playedList.innerHTML=players.filter(p=>p.position!=="المدرب").map(p=>"<label style='display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #e2e5eb;border-radius:9px;background:#fff'><input type='checkbox' data-played-player value='"+Number(p.id)+"' "+(played.includes(Number(p.id))?"checked":"")+"><span>"+esc(p.number||"—")+" — "+esc(p.name)+"</span></label>").join("");
- $("#formFields").querySelector(".form-grid").appendChild(participantsHolder);
+ $("formFields").querySelector(".form-grid").appendChild(participantsHolder);
  participantsHolder._getPlayedPlayers=()=>[...playedList.querySelectorAll("[data-played-player]:checked")].map(x=>Number(x.value));
  if(source.id&&source.status==="finished"){try{const poll=await api("/api/man-of-match?match_id="+Number(source.id)+"&admin=1");const report=document.createElement("div");report.style.cssText="margin-top:12px;padding:12px;border:1px solid #f0d4d6;border-radius:10px;background:#fffafa";report.innerHTML="<b style='color:#bd1724'>متابعة تصويت رجل المباراة</b><p style='margin:6px 0;color:#666'>الحالة: "+(poll.status==="closed"?"مغلق":poll.status==="open"?"مفتوح":"غير متاح")+" — إجمالي الأصوات: "+Number(poll.totalVotes||0)+"</p>"+(poll.players||[]).map(p=>"<div style='display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:12px'><span>"+esc(p.name)+"</span><b>"+Number(p.votes||0)+" صوت</b></div>").join("");participantsHolder.appendChild(report)}catch(error){}}
  }catch(error){
@@ -251,7 +382,7 @@ try{
 }
 if(current==="admins"&&create){$("formFields").querySelector('[name="username"]').required=true;$("formFields").querySelector('[name="password"]').required=true}if(current==="admins"&&!create){const u=$("formFields").querySelector('[name="username"]');if(u)u.closest(".form-field").remove();const p=$("formFields").querySelector('[name="password"]');if(p){p.required=false;p.placeholder="اتركها فارغة دون تغيير"}}$("modal").classList.add("open")}
 function valueFromForm(form){const fd=new FormData(form),d={};for(const [k,v] of fd.entries()){if(k==="permission")continue;if(v instanceof File)continue;d[k]=v}for(const el of form.querySelectorAll('input[type="checkbox"][name]:not([name="permission"])'))d[el.name]=el.checked;for(const k of ["home_score","away_score","sort_order","played","wins","draws","losses","goals_for","goals_against","points","age","matches","clean_sheets","saves","goals","assists","tackles","readiness"])if(d[k]!==undefined&&d[k]!=="")d[k]=Number(d[k]);if(current==="admins")d.permissions=[...form.querySelectorAll('[name="permission"]:checked')].map(x=>x.value);return d}
-async function saveCurrent(event){event.preventDefault();if(current==="reels"){try{await saveReelGroup(event)}catch(e){toast(e.message);setNotice(e.message,"error")}return}const form=event.currentTarget;const cfg=configs[current];if(!cfg)return;const d=valueFromForm(form);if(current==="appUpdates")d.type="app_update";if(current==="exclusiveAlerts")d.type="exclusive";const file=name=>form.querySelector('[name="'+name+'"]')?.files?.[0];try{if(current==="ads"){const oldAd=editing!==null?items.find(x=>String(x.id)===String(editing)):null;const image=file("image_file");if(image){const uploaded=await upload(image,"ads");d.image_url=uploaded.url;d.image_key=uploaded.key}else if(oldAd){d.image_url=d.image_url||oldAd.image_url||"";d.image_key=oldAd.image_key||""}if(!String(d.image_url||"").trim())throw new Error("ارفع صورة الإعلان أولاً أو أدخل رابط صورتها");if(!String(d.advertiser_name||"").trim())throw new Error("اسم المعلن مطلوب");if(!d.start_date||!d.end_date)throw new Error("حدد تاريخ بداية ونهاية الإعلان");if(d.end_date<d.start_date)throw new Error("تاريخ نهاية الإعلان يجب ألا يسبق تاريخ البداية")}if(current==="matches"){const holder=form.querySelector("#lineupPlayerRows")?.closest(".form-field");d.lineup=holder?holder._getLineup():[];if(d.lineup.length>11)throw new Error("يمكن اختيار 11 لاعباً فقط في التشكيلة.");const participants=form.querySelector("#playedPlayersList")?.closest(".form-field");d.played_players=participants?participants._getPlayedPlayers():[];if(d.status==="finished"&&!d.played_players.length)throw new Error("حدد اللاعبين الذين شاركوا فعلياً قبل اعتماد انتهاء المباراة.");}
+async function saveCurrent(event){event.preventDefault();if(current==="matches")return saveMatch(event.currentTarget);if(current==="reels"){try{await saveReelGroup(event)}catch(e){toast(e.message);setNotice(e.message,"error")}return}const form=event.currentTarget;const cfg=configs[current];if(!cfg)return;const d=valueFromForm(form);if(current==="appUpdates")d.type="app_update";if(current==="exclusiveAlerts")d.type="exclusive";const file=name=>form.querySelector('[name="'+name+'"]')?.files?.[0];try{if(current==="ads"){const oldAd=editing!==null?items.find(x=>String(x.id)===String(editing)):null;const image=file("image_file");if(image){const uploaded=await upload(image,"ads");d.image_url=uploaded.url;d.image_key=uploaded.key}else if(oldAd){d.image_url=d.image_url||oldAd.image_url||"";d.image_key=oldAd.image_key||""}if(!String(d.image_url||"").trim())throw new Error("ارفع صورة الإعلان أولاً أو أدخل رابط صورتها");if(!String(d.advertiser_name||"").trim())throw new Error("اسم المعلن مطلوب");if(!d.start_date||!d.end_date)throw new Error("حدد تاريخ بداية ونهاية الإعلان");if(d.end_date<d.start_date)throw new Error("تاريخ نهاية الإعلان يجب ألا يسبق تاريخ البداية")}
 if(configs[current]?.generic){const oldItem=editing!==null?items.find(x=>String(x.id)===String(editing)):null;const imageFile=file("image_file");if(imageFile){const uploaded=await upload(imageFile,current);d.image_url=uploaded.url;d.image_key=uploaded.key}const mediaFile=file("media_file");if(mediaFile){const uploaded=await upload(mediaFile,current);d.media_url=uploaded.url;d.media_key=uploaded.key}if(current==="basketball"){let existing=[],oldKeys=[];try{existing=JSON.parse(oldItem?.images_json||"[]")}catch{}try{oldKeys=JSON.parse(oldItem?.image_keys_json||"[]")}catch{}if(!Array.isArray(existing))existing=[];if(!Array.isArray(oldKeys))oldKeys=[];const galleryFiles=[...(form.querySelector('[name="gallery_files"]')?.files||[])];const gallery=existing.map((url,index)=>({url:String(url||""),key:String(oldKeys[index]||"")})).filter(x=>x.url);for(const galleryFile of galleryFiles){const uploaded=await upload(galleryFile,current);gallery.push({url:uploaded.url,key:uploaded.key})}d.images=gallery}if(current==="volleyball"){let existing=[],oldKeys=[];try{existing=JSON.parse(oldItem?.images_json||"[]")}catch{}try{oldKeys=JSON.parse(oldItem?.image_keys_json||"[]")}catch{}if(!Array.isArray(existing))existing=[];if(!Array.isArray(oldKeys))oldKeys=[];const galleryFiles=[...(form.querySelector('[name="gallery_files"]')?.files||[])];const gallery=existing.map((url,index)=>({url:String(url||""),key:String(oldKeys[index]||"")})).filter(x=>x.url);for(const galleryFile of galleryFiles){const uploaded=await upload(galleryFile,current);gallery.push({url:uploaded.url,key:uploaded.key})}d.images=gallery}if(current==="handball"){let existing=[],oldKeys=[];try{existing=JSON.parse(oldItem?.images_json||"[]")}catch{}try{oldKeys=JSON.parse(oldItem?.image_keys_json||"[]")}catch{}if(!Array.isArray(existing))existing=[];if(!Array.isArray(oldKeys))oldKeys=[];const galleryFiles=[...(form.querySelector('[name="gallery_files"]')?.files||[])];const gallery=existing.map((url,index)=>({url:String(url||""),key:String(oldKeys[index]||"")})).filter(x=>x.url);for(const galleryFile of galleryFiles){const uploaded=await upload(galleryFile,current);gallery.push({url:uploaded.url,key:uploaded.key})}d.images=gallery}if(["tennis","taekwondo","athletics","otherSports"].includes(current)){let existing=[],oldKeys=[];try{existing=JSON.parse(oldItem?.images_json||"[]")}catch{}try{oldKeys=JSON.parse(oldItem?.image_keys_json||"[]")}catch{}if(!Array.isArray(existing))existing=[];if(!Array.isArray(oldKeys))oldKeys=[];const galleryFiles=[...(form.querySelector('[name="gallery_files"]')?.files||[])];const gallery=existing.map((url,index)=>({url:String(url||""),key:String(oldKeys[index]||"")})).filter(x=>x.url);for(const galleryFile of galleryFiles){const uploaded=await upload(galleryFile,current);gallery.push({url:uploaded.url,key:uploaded.key})}d.images=gallery}if(oldItem){d.image_key=d.image_key||oldItem.image_key||"";d.media_key=d.media_key||oldItem.media_key||""}}
 if(current==="standings"){const f=file("logo_file");if(f)d.logo_url=(await upload(f,"standings")).url;else if(editing!==null){const oldItem=items.find(x=>x.id===editing);d.logo_url=d.logo_url||oldItem?.logo_url||""}}
 if(current==="exclusiveAlerts"){const cover=file("cover_file");if(cover)d.cover_image=(await upload(cover,"customAlerts")).url;else if(editing!==null){const old=items.find(x=>String(x.id)===String(editing));d.cover_image=d.cover_image||old?.cover_image||""}const galleryFiles=[...(form.querySelector('[name="gallery_files"]')?.files||[])];if(galleryFiles.length){d.images=[];for(const imageFile of galleryFiles){const uploaded=await upload(imageFile,"customAlerts");d.images.push(uploaded.url)}}else if(editing!==null){const old=items.find(x=>String(x.id)===String(editing));d.images=old?.images||[]}if(!d.body.trim())throw new Error("اكتب النص المختصر الذي سيظهر في الجرس");}
@@ -270,7 +401,6 @@ if(current==="legends"){
  if(editing!==null){d.image_key=d.image_key||oldLegend?.image_key||""}
 }
 if(current==="transfers"){const f=file("image_file");if(f)d.image_url=(await upload(f,"transfers")).url}
-if(current==="matches"){for(const [n,scope] of [["opponent_logo_file","matches"],["home_logo_file","matches"]]){const f=file(n);if(f)d[n==="opponent_logo_file"?"opponent_logo_url":"home_logo_url"]=(await upload(f,scope)).url}}
 if(current==="archive"){const f=file("media_file");if(f){const u=await upload(f,"archive");d.media_url=u.url;d.media_key=u.key;d.media_type=u.media_type}if(!String(d.media_url||"").trim())throw new Error("ارفع ملفاً أو أدخل رابط الملف أولاً");if(editing!==null){const oldItem=items.find(x=>x.id===editing);d.media_key=d.media_key||oldItem?.media_key||""}}
 if(current==="media"){
  const oldAlbum=editing!==null?items.find(x=>String(x.id)===String(editing)):null;
@@ -297,7 +427,11 @@ else if(current==="admins"&&!editing&&d.password.length<8)throw new Error("كل�
 else{const method=editing!==null?"PUT":"POST";let endpoint=cfg.endpoint;if(current==="standings"){const chosenTournamentId=String($("tournamentSelect")?.value||selectedTournamentId||"").trim();if(!chosenTournamentId||!Number.isInteger(Number(chosenTournamentId))||Number(chosenTournamentId)<1)throw new Error("اختر البطولة من القائمة قبل حفظ الفريق");selectedTournamentId=chosenTournamentId;d.tournament_id=Number(chosenTournamentId);endpoint="/api/standings?tournament_id="+encodeURIComponent(chosenTournamentId)}const url=endpoint+(editing!==null?(endpoint.includes("?")?"&":"?")+"id="+encodeURIComponent(editing):"");saved=await api(url,{method,body:d})}
 closeEditor();toast(cleanupMessage(saved,"تم حفظ البيانات بنجاح"));await loadSection(current);loadStats()
 }catch(e){toast(e.message);setNotice(e.message,"error")}}
-function closeEditor(){$("modal").classList.remove("open");$("editorForm").reset()}
+function closeEditor(){
+ if(matchLogos?.saving)return;
+ $("modal").classList.remove("open");$("editorForm").reset();
+ if(matchLogos){matchLogos=null;$("formFields").replaceChildren()}
+}
 function clearReplacedKeys(data,old){
  if(!old)return;
  for(const [url,key] of [["image_url","image_key"],["media_url","media_key"],["thumbnail_url","thumbnail_key"],["audio_url","file_key"],["cover_url","cover_key"]]){

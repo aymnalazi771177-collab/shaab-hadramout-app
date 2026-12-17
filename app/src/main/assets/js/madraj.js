@@ -57,9 +57,10 @@ function items(){
 }
 function card(a){
  const p=cover(a);
+ const isClub=a.source==='club';
  return `<article class="mj-card">
  <button class="mj-shot" data-open-album="${a.id}">${image(a,p)}
- ${a.source==='club'?`<span class="mj-official">${icon('circle-check')} عدسة النادي</span>`:''}</button>
+ <span class="mj-official">${isClub?icon('circle-check')+' عدسة النادي':icon('users')+' عدسة الجمهور'}</span></button>
  <div class="mj-foot"><button class="mj-info" data-open-album="${a.id}"><b>${esc(a.title)}</b>${locationText(a.city)}</button>
  ${a.status==='published'?heart(a,p):''}</div>
  ${tab==='mine'?badge(a)+(a.reason?`<p>${esc(a.reason)}</p>`:''):''}</article>`;

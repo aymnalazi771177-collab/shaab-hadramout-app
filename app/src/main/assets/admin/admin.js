@@ -71,8 +71,12 @@ const genericKeys=["basketball","volleyball","handball","tennis","taekwondo","at
 for(const k of genericKeys)configs[k]={endpoint:"/api/sections?section="+encodeURIComponent(k),key:"items",cols:["title","price","sort_order","active"],labels:["العنوان","السعر","الترتيب","الحالة"],generic:true};
 let current="overview",items=[],editing=null,admin=null,showHidden=false,selectedTournamentId="",storageRefreshTimer=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2300)}
-async function api(path,options={}){const headers=new Headers(options.headers||{});if(token())headers.set("Authorization","Bearer "+token());if(options.body&&!(options.body instanceof FormData)&&typeof options.body!=="string"){headers.set("Content-Type","application/json");options={...options,body:JSON.stringify(options.body)}}const response=await fetch(API+path,{...options,headers,cache:options.cache||"no-store"});let data={};try{data=await response.json()}catch{}if(!response.ok||data.success===false)throw new Error(data.message||"تعذر تنفيذ الطلب");return data}
+function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),message?.length>40?5300:2300)}
+async function api(path,options={}){const headers=new Headers(options.headers||{});if(token())headers.set("Authorization","Bearer "+token());if(options.body&&!(options.body instanceof FormData)&&typeof options.body!=="string"){headers.set("Content-Type","application/json");options={...options,body:JSON.stringify(options.body)}}const response=await fetch(API+path,{...options,headers,cache:options.cache||"no-store"});let data={};try{data=await response.json()}catch{}if(!response.ok||data.success===false)throw new Error(data.message||"تعذر تنفيذ الطلب");
+ if(["POST","PUT","DELETE"].includes(options.method)&&!path.startsWith("/api/auth")){
+  try{localStorage.setItem("shaab-club-storage-refresh",String(Date.now()))}catch{}
+ }
+ return data}
 async function compressImageForUpload(file){
  if(!file||!file.type.startsWith("image/")||file.type==="image/gif")return file;
  if(!["image/jpeg","image/png","image/webp"].includes(file.type))return file;
@@ -226,15 +230,15 @@ async function saveReelGroup(event){
  for(let i=0;i<rows.length;i++){
   const row=rows[i],file=row.querySelector("[data-story-file]").files[0],thumb=row.querySelector("[data-story-thumb]").files[0];
   let media_url=row.dataset.mediaUrl||"",media_key=row.dataset.mediaKey||"",media_type=row.dataset.mediaType||"video",thumbnail_url=row.dataset.thumbnailUrl||"",thumbnail_key=row.dataset.thumbnailKey||"";
-  if(file){const uploaded=await upload(file,"reels");media_url=uploaded.url;media_key=uploaded.key;media_type=uploaded.media_type==="image"?"image":"video"}
+  if(file){const uploaded=await upload(file,"reels");media_url=uploaded.url;media_key=uploaded.key;media_type=uploaded.media_type==="image"?"image":"video";if(media_type==="image"&&!thumb){thumbnail_url="";thumbnail_key=""}}
   if(thumb){const uploaded=await upload(thumb,"reels");thumbnail_url=uploaded.url;thumbnail_key=uploaded.key}
   if(!media_url)throw new Error("اختر ملفاً للحالة رقم "+(i+1));
   stories.push({id:Number(row.dataset.storyId)||null,caption:row.querySelector("[data-story-caption]").value.trim(),media_url,media_key,media_type,thumbnail_url,thumbnail_key,sort_order:i});
  }
  const body={title,sort_order,active,stories};
  const endpoint="/api/reels"+(editing!==null?"?id="+encodeURIComponent(editing):"");
- await api(endpoint,{method:editing!==null?"PUT":"POST",body});
- closeEditor();toast("تم حفظ الريل وحالاته بنجاح");await loadSection("reels");loadStats();
+ const saved=await api(endpoint,{method:editing!==null?"PUT":"POST",body});
+ closeEditor();toast(cleanupMessage(saved,"تم حفظ الريل وحالاته بنجاح"));await loadSection("reels");loadStats();
 }
 function renderTable(){if(current==="reels"){renderReelsTable();return}const wrap=$("recordsWrap"),count=$("recordCount"),q=($("search").value||"").trim().toLowerCase();const filtered=items.filter(item=>(showHidden||item.active===undefined||Number(item.active)!==0)&&JSON.stringify(item).toLowerCase().includes(q));count.textContent=filtered.length+" عنصر";if(!filtered.length){wrap.innerHTML='<div class="empty">'+(items.length?"لا توجد نتائج مطابقة.":"لا توجد عناصر في هذا القسم حتى الآن.")+"</div>";return}
 const cfg=configs[current];const heads=cfg.cols.map((k,i)=>"<th>"+esc(cfg.labels[i])+"</th>").join("");const rows=filtered.map(item=>{const cells=cfg.cols.map(k=>{let v=item[k];if(k==="permissions"&&typeof v==="string"){try{v=JSON.parse(v)}catch{}}return "<td>"+esc(formatValue(k,v))+"</td>"}).join("");const actions=current==="history"?"<button class='edit-record' data-edit='"+item.id+"'>تعديل</button>":"<div class='record-actions'><button class='edit-record' data-edit='"+item.id+"'>تعديل</button><button class='delete-record' data-delete='"+item.id+"'>حذف</button></div>";return "<tr>"+cells+"<td>"+actions+"</td></tr>"}).join("");wrap.innerHTML="<table class='records-table'><thead><tr>"+heads+"<th>الإجراءات</th></tr></thead><tbody>"+rows+"</tbody></table>"}
@@ -328,13 +332,39 @@ if(current==="media"&&editing!==null){const oldItem=items.find(x=>x.id===editing
  if(current==="videoHighlights"){const oldItem=editing!==null?items.find(x=>String(x.id)===String(editing)):null;const video=file("media_file");if(video){const uploaded=await upload(video,"media");d.media_url=uploaded.url;d.media_key=uploaded.key;d.media_type="video"}const thumb=file("thumbnail_file");if(thumb){const uploaded=await upload(thumb,"media");d.thumbnail_url=uploaded.url;d.thumbnail_key=uploaded.key}if(!String(d.media_url||"").trim())throw new Error("ارفع ملف الفيديو أو أدخل رابطه أولاً");d.media_type="video";if(oldItem){d.media_key=d.media_key||oldItem.media_key||"";d.thumbnail_url=d.thumbnail_url||oldItem.thumbnail_url||"";d.thumbnail_key=d.thumbnail_key||oldItem.thumbnail_key||""}}
 if(current==="reels"&&editing!==null){const oldItem=items.find(x=>x.id===editing);d.media_key=d.media_key||oldItem?.media_key||"";d.thumbnail_key=d.thumbnail_key||oldItem?.thumbnail_key||"";d.media_url=d.media_url||oldItem?.media_url||"";d.thumbnail_url=d.thumbnail_url||oldItem?.thumbnail_url||"";d.media_type=d.media_type||oldItem?.media_type||"video"}
 if(current==="anthem"&&editing!==null){const oldItem=items.find(x=>x.id===editing);d.file_key=d.file_key||oldItem?.file_key||"";d.audio_url=d.audio_url||oldItem?.audio_url||""}
-if(current==="history"){await api(cfg.endpoint,{method:"PUT",body:d})}
+let saved;
+if(editing!==null)clearReplacedKeys(d,items.find(row=>String(row.id)===String(editing)));
+if(current==="history"){saved=await api(cfg.endpoint,{method:"PUT",body:d})}
 else if(current==="admins"&&!editing&&d.password.length<8)throw new Error("كلمة المرور يجب ألا تقل عن 8 أحرف");
-else{const method=editing!==null?"PUT":"POST";let endpoint=cfg.endpoint;if(current==="standings"){const chosenTournamentId=String($("tournamentSelect")?.value||selectedTournamentId||"").trim();if(!chosenTournamentId||!Number.isInteger(Number(chosenTournamentId))||Number(chosenTournamentId)<1)throw new Error("اختر البطولة من القائمة قبل حفظ الفريق");selectedTournamentId=chosenTournamentId;d.tournament_id=Number(chosenTournamentId);endpoint="/api/standings?tournament_id="+encodeURIComponent(chosenTournamentId)}const url=endpoint+(editing!==null?(endpoint.includes("?")?"&":"?")+"id="+encodeURIComponent(editing):"");await api(url,{method,body:d})}
-closeEditor();toast("تم حفظ البيانات بنجاح");await loadSection(current);loadStats()
+else{const method=editing!==null?"PUT":"POST";let endpoint=cfg.endpoint;if(current==="standings"){const chosenTournamentId=String($("tournamentSelect")?.value||selectedTournamentId||"").trim();if(!chosenTournamentId||!Number.isInteger(Number(chosenTournamentId))||Number(chosenTournamentId)<1)throw new Error("اختر البطولة من القائمة قبل حفظ الفريق");selectedTournamentId=chosenTournamentId;d.tournament_id=Number(chosenTournamentId);endpoint="/api/standings?tournament_id="+encodeURIComponent(chosenTournamentId)}const url=endpoint+(editing!==null?(endpoint.includes("?")?"&":"?")+"id="+encodeURIComponent(editing):"");saved=await api(url,{method,body:d})}
+closeEditor();toast(cleanupMessage(saved,"تم حفظ البيانات بنجاح"));await loadSection(current);loadStats()
 }catch(e){toast(e.message);setNotice(e.message,"error")}}
 function closeEditor(){$("modal").classList.remove("open");$("editorForm").reset()}
-async function deleteItem(id){if(!confirm("هل تريد حذف هذا العنصر نهائياً؟"))return;const cfg=configs[current];try{const url=cfg.endpoint+(cfg.endpoint.includes("?")?"&":"?")+"id="+encodeURIComponent(id);const result=await api(url,{method:"DELETE"});if(current==="news"&&result?.mediaCleanup){const cleanup=result.mediaCleanup;const held=cleanup.results?.find(item=>item.status==="kept");toast(cleanup.error?"حُذف الخبر، لكن تعذر حذف الصورة من التخزين: "+cleanup.error:held?"حُذف الخبر؛ الصورة محفوظة لأنها مستخدمة في "+held.reference.table+"."+held.reference.column:"تم حذف الخبر والصور من التخزين: "+cleanup.deleted+" ملف");}else{toast("تم الحذف بنجاح")}await loadSection(current);loadStats()}catch(e){toast(e.message)}}
+function clearReplacedKeys(data,old){
+ if(!old)return;
+ for(const [url,key] of [["image_url","image_key"],["media_url","media_key"],["thumbnail_url","thumbnail_key"],["audio_url","file_key"],["cover_url","cover_key"]]){
+  if(data[url]!==undefined&&data[url]!==old[url]&&data[key]&&data[key]===old[key]&&!String(data[url]).includes(data[key]))data[key]="";
+ }
+}
+function cleanupMessage(result,label,removed=false){
+ const info=result?.mediaCleanup||result?.autoCleanup;
+ if(!info)return label;
+ if(info.error||info.pending)return label+" · لم يكتمل حذف الملفات. راجع إدارة مساحة التخزين";
+ const messages=[label];
+ if(info.deleted)messages.push("عدد الملفات المحذوفة من التخزين "+info.deleted);
+ if(removed&&info.kept)messages.push("احتفظنا بالملفات المستخدمة في محتوى آخر وعددها "+info.kept);
+ return messages.join(" · ");
+}
+async function deleteItem(id){
+ if(!confirm("هل تريد حذف هذا العنصر نهائياً؟"))return;
+ const cfg=configs[current];
+ try{
+  const url=cfg.endpoint+(cfg.endpoint.includes("?")?"&":"?")+"id="+encodeURIComponent(id);
+  const result=await api(url,{method:"DELETE"});
+  toast(cleanupMessage(result,"تم حذف العنصر",true));
+  await loadSection(current);loadStats();
+ }catch(e){toast(e.message)}
+}
 async function loadStats(){const targets=[["statNews","/api/news","news"],["statMatches","/api/matches","matches"],["statPlayers","/api/players","players"],["statMedia","/api/gallery","media"]];await Promise.all(targets.map(async([id,path,key])=>{try{const d=await api(path);const el=$(id);if(el)el.textContent=(d[key]||[]).length}catch{const el=$(id);if(el)el.textContent="—"}}))}
 function storageNumber(n){return n.toLocaleString('en-US')}
 function formatStorageDetail(n){
@@ -380,9 +410,11 @@ async function loadStorageUsage(){
    $('storage'+name+'Detail').textContent=data?storageNumber(data.objects)+' ملف · '+storageNumber(data.bytes)+' بايت':'تعذّرت قراءة الملفات';
    $('storage'+name+'DB').textContent='قاعدة البيانات D1 · '+(data?.d1Bytes!=null?formatStorageDetail(data.d1Bytes):'غير متاح');
   }
-  const pending=$('storageMadrajPending');
-  pending.hidden=!y?.pending;
-  pending.textContent=y?.pending?'بانتظار إتمام الحذف · '+storageNumber(y.pending):'';
+  for(const [name,data] of [['Club',x],['Madraj',y]]){
+   const pending=$('storage'+name+'Pending');
+   pending.hidden=!data?.pending;
+   pending.textContent=data?.pending?'بانتظار إتمام الحذف · '+storageNumber(data.pending):'';
+  }
   const complete=!!x&&!!y;
   const sum=complete?x.bytes+y.bytes:null;
   const d1=x?.d1Bytes!=null&&y?.d1Bytes!=null?x.d1Bytes+y.d1Bytes:null;
@@ -409,7 +441,7 @@ async function loadStorageUsage(){
 function syncStorage(){
  if(current==='storage'&&!document.hidden&&token())loadStorageUsage();
 }
-window.addEventListener('storage',e=>{if(e.key==='shaab-madraj-storage-refresh')syncStorage()});
+window.addEventListener('storage',e=>{if(e.key==='shaab-madraj-storage-refresh'||e.key==='shaab-club-storage-refresh')syncStorage()});
 document.addEventListener('visibilitychange',syncStorage);
 async function authenticate(){const t=token();if(!t)return false;try{const d=await api("/api/auth");admin=d.admin||{};return true}catch{sessionStorage.removeItem(TOKEN_KEY);admin=null;return false}}
 function applyPermissions(){const p=admin?.permissions||[];const owner=admin?.owner===true||admin?.username==="owner"||Number(admin?.id)===0||p.includes("*");document.querySelectorAll('.nav[data-view], .quick [data-view="madraj"]').forEach(b=>{const key=b.dataset.view;if(key==="overview")return;const perm=permissionMap[key]||key;b.hidden=!owner&&!p.includes(perm)});$("userLabel").textContent=admin?.display_name||"مدير النظام";$("profileInitial").textContent=(admin?.display_name||"م").trim().charAt(0)||"م";$("loginAction").textContent="تسجيل الخروج";const first=document.querySelector('.nav[data-view]:not([hidden])');if(!document.querySelector('.nav[data-view="'+current+'"]:not([hidden])'))showView(first?.dataset.view||"overview")}

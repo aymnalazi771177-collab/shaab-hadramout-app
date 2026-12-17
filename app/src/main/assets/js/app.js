@@ -3339,6 +3339,58 @@ document.addEventListener('DOMContentLoaded', function() {
         }));
         refreshCombinedNews();
     }
+// Read-only views of CMS rows. They never modify results or player records.
+function clubTally(rows, limit) {
+    const valid = value => value !== null && value !== undefined && value !== '' && Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 99;
+    const list = (Array.isArray(rows) ? rows : []).filter(row => row && row.status === 'finished' && valid(row.home_score) && valid(row.away_score))
+        .map(row => ({...row, home_score:Number(row.home_score), away_score:Number(row.away_score)}))
+        .sort((a,b) => String(b.match_date || '').localeCompare(String(a.match_date || '')) || Number(b.id)-Number(a.id)).slice(0,limit);
+    const total={played:list.length,w:0,d:0,l:0,scored:0,conceded:0,list};
+    list.forEach(row => {total[clubVerdict(row)]++;total.scored+=row.home_score;total.conceded+=row.away_score;});
+    return total;
+}
+function clubVerdict(row) { return row.home_score===row.away_score?'d':row.home_score>row.away_score?'w':'l'; }
+function spotlightPlayers(rows) {
+    return (Array.isArray(rows)?rows:[]).filter(p=>p && p.pos!=='staff' && p.name && Number.isInteger(Number(p.id)) && Number(p.id)>0);
+}
+
+    let harvestRows=null,harvestLimit=5,spotlightIndex=0,spotlightList=[];
+    const harvestColors={w:'#128058',d:'#aa791d',l:'#c91423'};
+    const harvestLabels={w:'فوز',d:'تعادل',l:'خسارة'};
+    function featureStat(label,value){return '<div class="cf-stat"><b>'+clubEscape(value)+'</b>'+clubEscape(label)+'</div>'}
+    function paintHarvest(rows) {
+        if (Array.isArray(rows)) harvestRows=rows;
+        const root=document.getElementById('harvestBody');
+        if(!root||!harvestRows)return;
+        const t=clubTally(harvestRows,harvestLimit);
+        root.innerHTML='<div class="cf-body"><div class="cf-heading"><span>الفريق الأول</span><select aria-label="نطاق النتائج" id="harvestLimit"><option value="5">آخر 5 مباريات</option><option value="10">آخر 10 مباريات</option></select></div>'+
+            '<div class="cf-stats">'+featureStat('لعب',t.played)+featureStat('فوز',t.w)+featureStat('تعادل',t.d)+featureStat('خسارة',t.l)+'</div>'+
+            (t.played?'<div class="cf-bar" aria-hidden="true">'+['w','d','l'].map(k=>'<i style="background:'+harvestColors[k]+';width:'+(t[k]/t.played*100)+'%"></i>').join('')+'</div><div class="cf-goals"><span>سجّل '+t.scored+'</span><span>استقبل '+t.conceded+'</span><span>الفارق <b dir="ltr">'+(t.scored-t.conceded)+'</b></span></div>':'')+
+            (t.played?t.list.map(row=>{const k=clubVerdict(row);return '<button type="button" class="cf-result" data-harvest-match="'+Number(row.id)+'"><em style="--cf-result-color:'+harvestColors[k]+'">'+harvestLabels[k]+'</em><span class="cf-opponent">ضد '+clubEscape(row.opponent)+'<small>'+clubEscape(clubDate(row.match_date))+'</small></span><strong dir="ltr">'+row.away_score+' – '+row.home_score+'</strong><i class="fas fa-chevron-left" aria-hidden="true"></i></button>'}).join(''):'<p class="cf-empty">لم تُنشر نتائج مكتملة بعد. ستظهر الإحصائيات هنا بعد اعتماد النتائج.</p>')+'</div>';
+        const range=root.querySelector('#harvestLimit');
+        range.value=String(harvestLimit);
+        range.onchange=()=>{harvestLimit=Number(range.value)===10?10:5;paintHarvest();root.querySelector('#harvestLimit')?.focus()};
+        root.querySelectorAll('[data-harvest-match]').forEach(btn=>{btn.onclick=()=>window.openMatchModal(Number(btn.dataset.harvestMatch))});
+    }
+    function paintSpotlight(rows) {
+        const root=document.getElementById('spotlightBody');if(!root)return;
+        if(Array.isArray(rows)){
+            const prev=spotlightList[spotlightIndex]?.id;
+            spotlightList=spotlightPlayers(rows);
+            const found=spotlightList.findIndex(p=>p.id===prev);spotlightIndex=found<0?0:found;
+        }
+        if(!spotlightList.length){root.innerHTML='<p class="cf-empty">لم تُضف بيانات اللاعبين بعد.</p>';return}
+        const p=spotlightList[spotlightIndex];
+        const photo=/^(https?:\/\/|\/api\/media\/)/i.test(String(p.img||''))?resolveClubMediaUrl(p.img):'images/logo.png';
+        const stats=Number(p.matches)>0 ? '<div class="cf-stats cf-player-stats">'+featureStat('مباريات',p.matches)+(p.pos==='gk'?featureStat('تصديات',p.saves)+featureStat('شباك نظيفة',p.cleanSheets):featureStat('أهداف',p.goals)+featureStat('تمريرات حاسمة',p.assists))+'</div>':'<p class="cf-empty">لم تُسجّل إحصائيات اللاعب بعد.</p>';
+        root.innerHTML='<div class="cf-hero"><div class="cf-person"><span class="cf-position">'+clubEscape(p.posName)+'</span><h3>'+clubEscape(p.name)+'</h3><p>لاعب الفريق الأول'+(p.num&&p.num!=='—'?' • رقم '+clubEscape(p.num):'')+'</p></div><img class="cf-photo" src="'+clubEscape(photo)+'" alt="'+clubEscape(p.name)+'" loading="lazy" decoding="async"></div><div class="cf-body">'+stats+
+            '<div class="cf-nav"><button type="button" data-spot-dir="-1" aria-label="اللاعب السابق"><i class="fas fa-chevron-right"></i></button><span>'+String(spotlightIndex+1)+' / '+spotlightList.length+'</span><button type="button" data-spot-dir="1" aria-label="اللاعب التالي"><i class="fas fa-chevron-left"></i></button></div><button class="cf-profile" type="button">بطاقة اللاعب <i class="fas fa-chevron-left"></i></button></div>';
+        const img=root.querySelector('img');img.onerror=()=>{img.onerror=null;img.src='images/logo.png'};
+        root.querySelectorAll('[data-spot-dir]').forEach(btn=>{btn.onclick=()=>{const dir=Number(btn.dataset.spotDir);spotlightIndex=(spotlightIndex+dir+spotlightList.length)%spotlightList.length;paintSpotlight();root.querySelector('[data-spot-dir="'+dir+'"]')?.focus()}});
+        root.querySelector('.cf-profile').onclick=()=>window.openPlayerModal(Number(p.id));
+    }
+    document.getElementById('harvestResults')?.addEventListener('click',()=>{navigateToPage('matchesPage');selectMatchTab('results');const scroller=document.querySelector('#matchesPage .page-scroll-content');if(scroller)scroller.scrollTop=0});
+
     function applyClubPlayers(rows) {
         if (!Array.isArray(rows)) rows = [];
         const posMap = {'حراس المرمى':'gk','الدفاع':'def','الوسط':'mid','الهجوم':'att','المدرب':'staff'};
@@ -3361,6 +3413,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
         PLAYERS_DATA = players;
+        paintSpotlight(players);
         STAFF_DATA = staff;
         renderPlayers('all');
         const activeTab = document.querySelector('[data-player-cat].active');
@@ -3377,6 +3430,70 @@ document.addEventListener('DOMContentLoaded', function() {
         const hour12 = hour24 % 12 || 12;
         return hour12 + ':' + match[2] + ' ' + period;
     }
+    // One visible countdown for the home fixture. Kickoffs are recorded in Yemen time.
+    function kickoffInYemen(date, time) {
+        const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || '').trim());
+        const t = /^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(String(time || '').trim());
+        if (!d || !t) return null;
+        const midnight = Date.UTC(+d[1], +d[2]-1, +d[3]);
+        if (!Number.isFinite(midnight) || new Date(midnight).toISOString().slice(0,10) !== d[0]) return null;
+        return midnight + (((+t[1] - 3) * 60 + +t[2]) * 60 + Number(t[3] || 0)) * 1000;
+    }
+    function remainingParts(target, now) {
+        if (!Number.isFinite(target) || target <= now) return null;
+        const s = Math.ceil((target-now)/1000);
+        return [Math.floor(s/86400), Math.floor(s/3600)%24, Math.floor(s/60)%60, s%60]
+            .map(n => String(n).padStart(2, '0'));
+    }
+    function installShaabClock(doc, clock) {
+        let timer=null, current=null, box=null, previous='';
+        function stop() {
+            if (timer !== null) clock.clearTimeout(timer);
+            timer = null;
+        }
+        function update() {
+            stop();
+            if (!box || box.isConnected === false || doc.hidden) return;
+            const now = Date.now();
+            const digits = current.status === 'upcoming' ? remainingParts(current.kickoff, now) : null;
+            const state = current.status === 'live' ? 'live' : digits ? 'before' : 'pending';
+            if (state !== previous) {
+                previous = state;
+                if (state === 'before') {
+                    const labels = ['أيام','ساعة','دقيقة','ثانية'];
+                    box.innerHTML = '<div class="kc-label"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 4V2m0 8v4m6-6 2-2"/></svg>الوقت المتبقي للمباراة</div><div class="kc-grid" dir="ltr" role="timer" aria-live="off">' +
+                        labels.map(label => '<div class="kc-tile" dir="rtl"><b data-time-unit></b><span>'+label+'</span></div>').join('<i aria-hidden="true">:</i>') + '</div>';
+                } else {
+                    box.innerHTML = state === 'live' ? '<strong class="kc-live" role="status">مباشر الآن</strong>' :
+                        '<strong class="kc-hold" role="status">بانتظار تأكيد انطلاق المباراة</strong>';
+                }
+            }
+            if (digits) {
+                box.querySelectorAll('[data-time-unit]').forEach((el,i) => {
+                    if (el.textContent !== digits[i]) el.textContent = digits[i];
+                });
+                timer = clock.setTimeout(update, ((current.kickoff - now - 1) % 1000) + 1);
+            }
+        }
+        function mount(container, match) {
+            stop();
+            if (box) box.remove();
+            current = match;
+            previous = '';
+            box = null;
+            if (!container || !match || (match.status !== 'live' &&
+                (match.status !== 'upcoming' || !Number.isFinite(match.kickoff)))) return;
+            box = doc.createElement('div');
+            box.className = 'kc-box';
+            container.appendChild(box);
+            update();
+        }
+        doc.addEventListener('visibilitychange',update);
+        clock.addEventListener('pageshow',update);
+        clock.addEventListener('pagehide',stop);
+        return mount;
+    }
+    const mountKickoff = installShaabClock(document, window);
     function applyClubMatches(rows) {
         if (!Array.isArray(rows)) return;
         const upcoming = [], results = [];
@@ -3391,6 +3508,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const common = {
                 id:Number(item.id), round:item.competition || 'مباريات النادي',
                 home, away, date:clubDate(item.match_date), time:formatMatchTime(item.match_time),
+                kickoff:kickoffInYemen(item.match_date,item.match_time),
+                clubScore,opponentScore,
                 stadium:item.venue || '', isHome:homeClub, managed:true,
                 notes:item.notes || '', opponent:item.opponent || 'المنافس', opponentLogo:item.opponent_logo_url || '',
                 homeLogo:item.home_logo_url || '', status:item.status || 'upcoming',
@@ -3400,11 +3519,14 @@ document.addEventListener('DOMContentLoaded', function() {
             else if (item.status !== 'cancelled') upcoming.push(common);
         });
         MATCHES_UPCOMING = upcoming;
+        paintHarvest(rows);
         MATCHES_RESULTS = results;
         const banner = document.getElementById('matchBannerCard');
         if (banner) {
             const match = nextClubMatch();
             const content = banner.querySelector('.match-content');
+            const matchTitle=banner.querySelector('.match-header span');
+            if(matchTitle) matchTitle.textContent=match?.status==='live'?'المباراة الجارية':'المباراة القادمة';
             banner.classList.toggle('has-fixture', !!match);
             banner.querySelector('.match-awaiting').hidden = !!match;
             content.hidden = !match;
@@ -3432,13 +3554,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="match-teams">
                         ${teamBlock(clubName, clubLogo, 'club')}
                         <div class="match-info-center">
-                            <span class="vs-text">VS</span>
+                            ${match.status==='live'&&Number.isInteger(match.clubScore)&&Number.isInteger(match.opponentScore)?'<span class="vs-text" dir="ltr">'+match.opponentScore+' – '+match.clubScore+'</span>':'<span class="vs-text">VS</span>'}
                             <div class="match-date"><i class="far fa-calendar-alt"></i><span>${safeText(match.date)}</span></div>
                             ${match.time ? `<div class="match-time"><i class="far fa-clock"></i><span>${safeText(match.time)}</span></div>` : ''}
                         </div>
                         ${teamBlock(opponentName, opponentLogo, 'opponent')}
                     </div>`;
             }
+            mountKickoff(content,match);
         }
         const tab = document.querySelector('[data-match-tab].active');
         renderMatches(tab ? tab.getAttribute('data-match-tab') : 'upcoming');

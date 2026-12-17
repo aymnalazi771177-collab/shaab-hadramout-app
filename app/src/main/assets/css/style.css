@@ -2662,3 +2662,47 @@ body.dark-mode .fan-prediction-gate-choice{background:rgba(219,30,36,.1);border-
 .sports-other-page-list .sports-source-badge{margin:0 0 5px}
 
 /* Rebuild APK with the latest Sports Other source-badge updates. */
+
+.next-match-card .kc-box{margin:16px 0 0;padding-top:9px;border-top:1px solid var(--border-color);font-size:11.5px;font-weight:800;text-align:center;line-height:1.65}
+.next-match-card .kc-label{display:flex;align-items:center;justify-content:center;gap:6px}
+.next-match-card .kc-label svg{width:16px;height:16px;color:var(--primary-red)}
+.next-match-card .kc-grid{display:grid;grid-template-columns:minmax(0,1fr) 5.7% minmax(0,1fr) 5.7% minmax(0,1fr) 5.7% minmax(0,1fr);align-items:center;margin-top:9px}
+.next-match-card .kc-grid i{color:var(--primary-red);font:800 20px/1 Arial,sans-serif;text-align:center}
+.next-match-card .kc-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:56px;padding:4px 0;border:1px solid #ffc5c8;border-radius:10px;background:linear-gradient(135deg,#fff8f8,#ffefef);color:#667183}
+.next-match-card .kc-tile b{font:900 clamp(19px,6.4vw,25px)/1.15 Cairo,Arial,sans-serif;font-variant-numeric:tabular-nums;color:#d51b24}
+.next-match-card .kc-tile span{font-size:11px;font-weight:700;line-height:1.45}
+.next-match-card .kc-live,.next-match-card .kc-hold{font-size:11.5px;font-weight:800;padding:4px 12px;background:#fff0f0;border-radius:20px;display:inline-flex;gap:6px;align-items:center;color:#ba1420}
+.next-match-card .kc-live:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+body.dark-mode .next-match-card .kc-tile{background:#30212a;border-color:#69383c;color:#dce3ef}
+body.dark-mode .next-match-card .kc-tile b,body.dark-mode .next-match-card .kc-grid i,body.dark-mode .next-match-card .kc-label svg{color:#ff767c}
+body.dark-mode .next-match-card .match-content{background:var(--card-bg)}
+.club-feature-section{padding:0 14px 16px}
+.club-feature-card{background:var(--card-bg);border-radius:16px;overflow:hidden;box-shadow:var(--shadow-card);border:1px solid var(--border-color)}
+.club-feature-card .cf-body{padding:12px}
+.club-feature-card .cf-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;font-size:13.5px;font-weight:800}
+.club-feature-card select{max-width:55%;font:inherit;font-size:11px;color:var(--text-dark);border:1px solid var(--border-color);border-radius:8px;background:var(--card-bg);padding:6px}
+.club-feature-card .cf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;text-align:center}
+.club-feature-card .cf-stat{padding:8px 2px;background:var(--bg-page);border-radius:9px;color:var(--text-muted);font-size:10px;font-weight:700}
+.club-feature-card .cf-stat b{display:block;font-size:21px;color:var(--text-dark);line-height:1.35;font-weight:900}
+.club-feature-card .cf-bar{display:flex;overflow:hidden;border-radius:5px;height:6px;margin:11px 0}
+.club-feature-card .cf-goals{display:flex;justify-content:space-around;gap:4px;border-bottom:1px solid var(--border-color);padding:8px 0;font-size:11px;font-weight:700}
+.club-feature-card .cf-result{display:flex;align-items:center;gap:7px;width:100%;text-align:right;border:0;border-bottom:1px solid var(--border-color);min-height:48px;padding:5px 0;font:inherit;color:var(--text-dark);background:none}
+.club-feature-card .cf-result:last-child{border:0}
+.club-feature-card .cf-result .cf-opponent{flex:1;min-width:0;font-size:11px;text-overflow:ellipsis;overflow:hidden}
+.club-feature-card .cf-result small{display:block;color:var(--text-muted);font-size:9px}
+.club-feature-card .cf-result em{font:inherit;font-size:10px;border-radius:8px;padding:4px;color:var(--cf-result-color);background:var(--bg-page)}
+.club-feature-card .cf-result strong{font:800 15px/1.4 Arial,sans-serif;white-space:nowrap}
+.club-feature-card .cf-empty{font-size:11px;font-weight:700;text-align:center;color:var(--text-muted);padding:19px 8px;margin:0}
+.club-feature-card .cf-hero{display:flex;align-items:center;gap:8px;padding:13px;color:#fff;background:radial-gradient(ellipse at 20% 30%,#ec354a,transparent 60%),linear-gradient(140deg,#cb1524,#820314);min-height:132px}
+.club-feature-card .cf-person{flex:1;min-width:0}
+.club-feature-card .cf-person h3{font-size:14px;font-weight:800;margin:6px 0;overflow-wrap:anywhere}
+.club-feature-card .cf-person p{font-size:11px;line-height:1.6}
+.club-feature-card .cf-position{display:inline-block;padding:3px 8px;border:1px solid #ffffff66;border-radius:12px;font-size:10px}
+.club-feature-card .cf-photo{width:38%;align-self:stretch;aspect-ratio:1;object-fit:cover;border-radius:13px;background:#ffffff20;min-width:0}
+.club-feature-card .cf-player-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.club-feature-card .cf-nav{display:flex;align-items:center;justify-content:center;gap:14px;padding:9px 0 0;font-size:10px;color:var(--text-muted)}
+.club-feature-card .cf-nav button{width:38px;height:38px;border:0;border-radius:50%;background:var(--bg-page);color:var(--primary-red);font-size:14px}
+.club-feature-card .cf-profile{margin-top:10px;background:linear-gradient(140deg,#e61c25,#bc111d);color:#fff;width:100%;min-height:38px;border:0;border-radius:12px;font:inherit;font-size:11.5px;font-weight:800}
+body.dark-mode .club-feature-card .cf-result em{color:#fff}
+
+.club-feature-section>.sports-other-section-header{margin:0 0 10px}

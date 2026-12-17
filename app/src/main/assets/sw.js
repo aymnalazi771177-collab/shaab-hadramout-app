@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v38-meeting-candidate';
+const CACHE_NAME = 'shaab-hadramout-v39-spotlight';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -30,14 +30,14 @@ const ICON_ASSETS = [
 const ASSETS = [
   'index.html',
   'css/style.css',
-  'css/style.css?v=meeting-1',
+  'css/style.css?v=spotlight-1',
   'js/app.js',
   'css/madraj.css?v=madraj-live-1',
   'js/photo-lossless.js?v=1',
   'js/madraj-common.js?v=photo-1',
   'js/madraj-cache.js?v=photo-1',
   'js/madraj.js?v=audience-badge-1',
-  'js/app.js?v=meeting-1',
+  'js/app.js?v=spotlight-1',
   'manifest.json'
 ];
 

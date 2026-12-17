@@ -3339,57 +3339,17 @@ document.addEventListener('DOMContentLoaded', function() {
         }));
         refreshCombinedNews();
     }
-// Read-only views of CMS rows. They never modify results or player records.
-function clubTally(rows, limit) {
-    const valid = value => value !== null && value !== undefined && value !== '' && Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 99;
-    const list = (Array.isArray(rows) ? rows : []).filter(row => row && row.status === 'finished' && valid(row.home_score) && valid(row.away_score))
-        .map(row => ({...row, home_score:Number(row.home_score), away_score:Number(row.away_score)}))
-        .sort((a,b) => String(b.match_date || '').localeCompare(String(a.match_date || '')) || Number(b.id)-Number(a.id)).slice(0,limit);
-    const total={played:list.length,w:0,d:0,l:0,scored:0,conceded:0,list};
-    list.forEach(row => {total[clubVerdict(row)]++;total.scored+=row.home_score;total.conceded+=row.away_score;});
-    return total;
-}
-function clubVerdict(row) { return row.home_score===row.away_score?'d':row.home_score>row.away_score?'w':'l'; }
-function spotlightPlayers(rows) {
-    return (Array.isArray(rows)?rows:[]).filter(p=>p && p.pos!=='staff' && p.name && Number.isInteger(Number(p.id)) && Number(p.id)>0);
-}
-
-    let harvestRows=null,harvestLimit=5,spotlightIndex=0,spotlightList=[];
-    const harvestColors={w:'#128058',d:'#aa791d',l:'#c91423'};
-    const harvestLabels={w:'فوز',d:'تعادل',l:'خسارة'};
-    function featureStat(label,value){return '<div class="cf-stat"><b>'+clubEscape(value)+'</b>'+clubEscape(label)+'</div>'}
-    function paintHarvest(rows) {
-        if (Array.isArray(rows)) harvestRows=rows;
-        const root=document.getElementById('harvestBody');
-        if(!root||!harvestRows)return;
-        const t=clubTally(harvestRows,harvestLimit);
-        root.innerHTML='<div class="cf-body"><div class="cf-heading"><span>الفريق الأول</span><select aria-label="نطاق النتائج" id="harvestLimit"><option value="5">آخر 5 مباريات</option><option value="10">آخر 10 مباريات</option></select></div>'+
-            '<div class="cf-stats">'+featureStat('لعب',t.played)+featureStat('فوز',t.w)+featureStat('تعادل',t.d)+featureStat('خسارة',t.l)+'</div>'+
-            (t.played?'<div class="cf-bar" aria-hidden="true">'+['w','d','l'].map(k=>'<i style="background:'+harvestColors[k]+';width:'+(t[k]/t.played*100)+'%"></i>').join('')+'</div><div class="cf-goals"><span>سجّل '+t.scored+'</span><span>استقبل '+t.conceded+'</span><span>الفارق <b dir="ltr">'+(t.scored-t.conceded)+'</b></span></div>':'')+
-            (t.played?t.list.map(row=>{const k=clubVerdict(row);return '<button type="button" class="cf-result" data-harvest-match="'+Number(row.id)+'"><em style="--cf-result-color:'+harvestColors[k]+'">'+harvestLabels[k]+'</em><span class="cf-opponent">ضد '+clubEscape(row.opponent)+'<small>'+clubEscape(clubDate(row.match_date))+'</small></span><strong dir="ltr">'+row.away_score+' – '+row.home_score+'</strong><i class="fas fa-chevron-left" aria-hidden="true"></i></button>'}).join(''):'<p class="cf-empty">لم تُنشر نتائج مكتملة بعد. ستظهر الإحصائيات هنا بعد اعتماد النتائج.</p>')+'</div>';
-        const range=root.querySelector('#harvestLimit');
-        range.value=String(harvestLimit);
-        range.onchange=()=>{harvestLimit=Number(range.value)===10?10:5;paintHarvest();root.querySelector('#harvestLimit')?.focus()};
-        root.querySelectorAll('[data-harvest-match]').forEach(btn=>{btn.onclick=()=>window.openMatchModal(Number(btn.dataset.harvestMatch))});
-    }
     function paintSpotlight(rows) {
-        const root=document.getElementById('spotlightBody');if(!root)return;
-        if(Array.isArray(rows)){
-            const prev=spotlightList[spotlightIndex]?.id;
-            spotlightList=spotlightPlayers(rows);
-            const found=spotlightList.findIndex(p=>p.id===prev);spotlightIndex=found<0?0:found;
-        }
-        if(!spotlightList.length){root.innerHTML='<p class="cf-empty">لم تُضف بيانات اللاعبين بعد.</p>';return}
-        const p=spotlightList[spotlightIndex];
-        const photo=/^(https?:\/\/|\/api\/media\/)/i.test(String(p.img||''))?resolveClubMediaUrl(p.img):'images/logo.png';
-        const stats=Number(p.matches)>0 ? '<div class="cf-stats cf-player-stats">'+featureStat('مباريات',p.matches)+(p.pos==='gk'?featureStat('تصديات',p.saves)+featureStat('شباك نظيفة',p.cleanSheets):featureStat('أهداف',p.goals)+featureStat('تمريرات حاسمة',p.assists))+'</div>':'<p class="cf-empty">لم تُسجّل إحصائيات اللاعب بعد.</p>';
-        root.innerHTML='<div class="cf-hero"><div class="cf-person"><span class="cf-position">'+clubEscape(p.posName)+'</span><h3>'+clubEscape(p.name)+'</h3><p>لاعب الفريق الأول'+(p.num&&p.num!=='—'?' • رقم '+clubEscape(p.num):'')+'</p></div><img class="cf-photo" src="'+clubEscape(photo)+'" alt="'+clubEscape(p.name)+'" loading="lazy" decoding="async"></div><div class="cf-body">'+stats+
-            '<div class="cf-nav"><button type="button" data-spot-dir="-1" aria-label="اللاعب السابق"><i class="fas fa-chevron-right"></i></button><span>'+String(spotlightIndex+1)+' / '+spotlightList.length+'</span><button type="button" data-spot-dir="1" aria-label="اللاعب التالي"><i class="fas fa-chevron-left"></i></button></div><button class="cf-profile" type="button">بطاقة اللاعب <i class="fas fa-chevron-left"></i></button></div>';
-        const img=root.querySelector('img');img.onerror=()=>{img.onerror=null;img.src='images/logo.png'};
-        root.querySelectorAll('[data-spot-dir]').forEach(btn=>{btn.onclick=()=>{const dir=Number(btn.dataset.spotDir);spotlightIndex=(spotlightIndex+dir+spotlightList.length)%spotlightList.length;paintSpotlight();root.querySelector('[data-spot-dir="'+dir+'"]')?.focus()}});
-        root.querySelector('.cf-profile').onclick=()=>window.openPlayerModal(Number(p.id));
+        const root=document.getElementById('spotlightBody');
+        if(!root)return;
+        const p=(Array.isArray(rows)?rows:[]).find(p=>p && Number(p.active)===1 && p.title && /^(https?:\/\/|\/api\/media\/)/i.test(String(p.image_url||'')));
+        if(!p){root.hidden=true;root.replaceChildren();return}
+        const photo=resolveClubMediaUrl(p.image_url);
+        const num=String(p.price||'').trim();
+        const markup='<article class="spotlight-banner"><div class="spotlight-glow" aria-hidden="true"></div><span class="spotlight-watermark" aria-hidden="true">'+clubEscape(num)+'</span><img class="spotlight-portrait" src="'+clubEscape(photo)+'" alt="'+clubEscape(p.title)+'" loading="eager" decoding="async"><div class="spotlight-info"><div class="spotlight-label"><i class="fas fa-star" aria-hidden="true"></i> نجم تحت الأضواء</div><h3>'+clubEscape(p.title)+'</h3><p>'+clubEscape(p.content||'')+'</p>'+(num?'<span class="spotlight-number">'+clubEscape(num)+'</span>':'')+'</div></article>';
+        if(root.dataset.markup!==markup || !root.firstElementChild){root.innerHTML=markup;root.dataset.markup=markup}
+        root.hidden=false;
     }
-    document.getElementById('harvestResults')?.addEventListener('click',()=>{navigateToPage('matchesPage');selectMatchTab('results');const scroller=document.querySelector('#matchesPage .page-scroll-content');if(scroller)scroller.scrollTop=0});
 
     function applyClubPlayers(rows) {
         if (!Array.isArray(rows)) rows = [];
@@ -3413,7 +3373,6 @@ function spotlightPlayers(rows) {
             });
         });
         PLAYERS_DATA = players;
-        paintSpotlight(players);
         STAFF_DATA = staff;
         renderPlayers('all');
         const activeTab = document.querySelector('[data-player-cat].active');
@@ -3519,7 +3478,6 @@ function spotlightPlayers(rows) {
             else if (item.status !== 'cancelled') upcoming.push(common);
         });
         MATCHES_UPCOMING = upcoming;
-        paintHarvest(rows);
         MATCHES_RESULTS = results;
         const banner = document.getElementById('matchBannerCard');
         if (banner) {
@@ -3928,6 +3886,7 @@ function spotlightPlayers(rows) {
         const jobs = [
             ['/api/news', d => applyClubNews(d.news)],
             ['/api/players', d => applyClubPlayers(d.players)],
+            ['/api/sections?section=spotlight', d => paintSpotlight(d.items)],
             ['/api/matches', d => applyClubMatches(d.matches)],
             ['/api/transfers', d => applyClubTransfers(d.transfers)],
             ['/api/gallery', d => applyClubGallery(d.media)],

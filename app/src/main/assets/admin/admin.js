@@ -361,9 +361,8 @@ async function saveMatch(form){
   if(holder&&!holder._getLineup)throw Error("تعذّر تحميل التشكيلة. افتح نموذج المباراة مجدداً قبل الحفظ");
   d.lineup=holder?holder._getLineup():[];
   if(d.lineup.length>11)throw Error("يمكن اختيار 11 لاعباً فقط في التشكيلة.");
-  const participants=form.querySelector("#playedPlayersList")?.closest(".form-field");
-  d.played_players=participants?participants._getPlayedPlayers():[];
-  if(d.status==="finished"&&!d.played_players.length)throw Error("حدد اللاعبين الذين شاركوا فعلياً قبل اعتماد انتهاء المباراة.");
+  // Keep historical participation intact; voting is now managed only by its own card.
+  d.played_players=state.preservedPlayedPlayers||[];
   const endpoint=configs.matches.endpoint+(editing===null?"":"?id="+encodeURIComponent(editing));
   const method=editing===null?"POST":"PUT";
   await uploadMatchLogos(state,d);
@@ -381,7 +380,7 @@ async function saveMatch(form){
  await loadSection("matches");loadStats();
 }
 
-async function openEditor(item=null){if(current==="reels"){openReelsEditor(item);return}if(current==="history"&& !item)return;editing=item?item.id:null;const create=!item;let list=fields[current]||(configs[current]?.generic?fields.section:null);if(!list)return;const source=item||{};$("modalTitle").textContent=(create?"إضافة ":"تعديل ")+(names[current]||"محتوى");$("formFields").innerHTML="<div class='form-grid'>"+list.map(f=>fieldHtml(f,source,create)).join("")+"</div>";if(current==="matches"){startMatchLogos($("editorForm"));const timePicker=$("formFields").querySelector(".match-time-picker");if(timePicker){const hidden=timePicker.parentElement.querySelector("input[name=match_time]");const syncTime=()=>{const h=Number(timePicker.querySelector("[data-time-hour]").value),m=timePicker.querySelector("[data-time-minute]").value,p=timePicker.querySelector("[data-time-period]").value;if(!h){hidden.value="";return}let hour=h%12;if(p==="PM")hour+=12;hidden.value=String(hour).padStart(2,"0")+":"+m};timePicker.addEventListener("change",syncTime);syncTime();}
+async function openEditor(item=null){if(current==="reels"){openReelsEditor(item);return}if(current==="history"&& !item)return;editing=item?item.id:null;const create=!item;let list=fields[current]||(configs[current]?.generic?fields.section:null);if(!list)return;const source=item||{};$("modalTitle").textContent=(create?"إضافة ":"تعديل ")+(names[current]||"محتوى");$("formFields").innerHTML="<div class='form-grid'>"+list.map(f=>fieldHtml(f,source,create)).join("")+"</div>";if(current==="matches"){startMatchLogos($("editorForm"));let historicalPlayed=[];try{historicalPlayed=Array.isArray(source.played_players)?source.played_players:JSON.parse(source.played_players_json||"[]");}catch{}matchLogos.preservedPlayedPlayers=Array.isArray(historicalPlayed)?historicalPlayed:[];const timePicker=$("formFields").querySelector(".match-time-picker");if(timePicker){const hidden=timePicker.parentElement.querySelector("input[name=match_time]");const syncTime=()=>{const h=Number(timePicker.querySelector("[data-time-hour]").value),m=timePicker.querySelector("[data-time-minute]").value,p=timePicker.querySelector("[data-time-period]").value;if(!h){hidden.value="";return}let hour=h%12;if(p==="PM")hour+=12;hidden.value=String(hour).padStart(2,"0")+":"+m};timePicker.addEventListener("change",syncTime);syncTime();}
 const holder=document.createElement("div");holder.className="form-field full";holder.innerHTML="<label>تحديد التشكيلة ومراكز اللاعبين (11 لاعباً كحد أقصى)</label><div id='lineupPlayerRows' style='display:grid;gap:10px'></div><small>اختر اللاعبين ثم حدد لكل لاعب مركزه الدقيق يميناً أو يساراً أو في الوسط. الصور وأرقام القمصان تظهر تلقائياً.</small>";$("formFields").querySelector(".form-grid").appendChild(holder);
 try{
  const data=await api("/api/players"),players=(data.players||[]).filter(p=>p.position!=="المدرب"),rows=holder.querySelector("#lineupPlayerRows");
@@ -394,11 +393,6 @@ try{
  rows.addEventListener("click",e=>{if(e.target.matches("[data-remove-player]")){const id=Number(e.target.closest("[data-player-row]").querySelector("[data-player-id]").value);entries=entries.filter(x=>x.id!==id);render(entries);}});
  rows.addEventListener("change",e=>{if(e.target.matches("[data-player-slot]")){const row=e.target.closest("[data-player-row]"),id=Number(row.querySelector("[data-player-id]").value);const found=entries.find(x=>x.id===id);if(found)found.slot=e.target.value;}});
  holder._getLineup=()=>entries;
- const participantsHolder=document.createElement("div");participantsHolder.className="form-field full";participantsHolder.innerHTML="<label>اللاعبون الذين شاركوا فعلياً في المباراة (بما فيهم البدلاء)</label><div id='playedPlayersList' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px'></div><small>حدد كل لاعب دخل أرض الملعب. هؤلاء فقط سيظهرون للجمهور في تصويت رجل المباراة بعد انتهاء اللقاء.</small>";
- const playedList=participantsHolder.querySelector("#playedPlayersList");let played=[];try{played=Array.isArray(source.played_players)?source.played_players.map(Number):JSON.parse(source.played_players_json||"[]").map(Number)}catch{}
- playedList.innerHTML=players.filter(p=>p.position!=="المدرب").map(p=>"<label style='display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #e2e5eb;border-radius:9px;background:#fff'><input type='checkbox' data-played-player value='"+Number(p.id)+"' "+(played.includes(Number(p.id))?"checked":"")+"><span>"+esc(p.number||"—")+" — "+esc(p.name)+"</span></label>").join("");
- $("formFields").querySelector(".form-grid").appendChild(participantsHolder);
- participantsHolder._getPlayedPlayers=()=>[...playedList.querySelectorAll("[data-played-player]:checked")].map(x=>Number(x.value));
  if(source.id&&source.status==="finished"){
    const report=document.createElement("div");report.className="form-field full";report.style.cssText="padding:14px;border:1px solid #f0d4d6;border-radius:12px;background:#fffafa";
    $("formFields").querySelector(".form-grid").appendChild(report);
@@ -406,8 +400,8 @@ try{
      report.innerHTML="<b>جارٍ تحميل إعدادات نجم المباراة...</b>";
      try{
        const poll=await api("/api/man-of-match?match_id="+Number(source.id)+"&admin=1");
-       const candidates=poll.managed?poll.candidateIds||[]:played;const eligible=players.filter(p=>played.includes(Number(p.id)));
-       report.innerHTML="<h3 style='color:#bd1724;margin:0 0 8px'>🏆 التصويت لنجم المباراة</h3><p>حالة بطاقة الرئيسية: "+(poll.visible?(poll.status==="open"?"تصويت نشط":"عرض نتيجة التصويت"):"مخفية")+"</p><p style='font-size:12px;color:#777'>حدد المرشحين من اللاعبين المشاركين المحفوظين. لن يؤثر نشر التصويت على نتيجة المباراة.</p>"+
+       const candidates=poll.managed?poll.candidateIds||[]:(poll.players||[]).filter(p=>Number(p.votes)>0).map(p=>Number(p.id));const eligible=players;
+       report.innerHTML="<h3 style='color:#bd1724;margin:0 0 8px'>🏆 التصويت لنجم المباراة</h3><p>حالة بطاقة الرئيسية: "+(poll.visible?(poll.status==="open"?"تصويت نشط":"عرض نتيجة التصويت"):"مخفية")+"</p><p style='font-size:12px;color:#777'>اختر مباشرةً من قائمة اللاعبين الذين شاركوا في اللقاء. لا تحتاج إلى تحديد قائمة أخرى، ولا يؤثر نشر التصويت على نتيجة المباراة.</p>"+
        "<div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px'>"+eligible.map(p=>"<label style='display:flex;align-items:center;gap:6px'><input type='checkbox' data-vote-candidate value='"+Number(p.id)+"' "+(candidates.includes(Number(p.id))?"checked":"")+">"+esc(p.name)+"</label>").join("")+"</div>"+
        "<label style='margin-top:12px'>مدة التصويت من وقت التفعيل (بالساعات)<input type='number' min='1' max='72' step='1' value='24' data-vote-hours></label><div style='display:flex;flex-wrap:wrap;gap:8px;margin-top:10px'><button type='button' class='add' data-vote-operation='publish'>تفعيل التصويت</button>"+(poll.managed?"<button type='button' class='add' data-vote-operation='close'>إنهاء وإظهار الفائز</button><button type='button' class='add' data-vote-operation='hide'>إيقاف وإخفاء البطاقة</button>":"")+"</div><p>إجمالي الأصوات: "+Number(poll.totalVotes||0)+"</p>"+(poll.players||[]).map(p=>"<div style='font-size:12px'>"+esc(p.name)+" — "+Number(p.votes||0)+" صوت</div>").join("");
      }catch(error){report.innerHTML="<p>تعذر تحميل التصويت: "+esc(error.message)+"</p><button type='button' data-vote-retry>إعادة المحاولة</button>"}
@@ -422,28 +416,12 @@ try{
      try{const result=await api("/api/man-of-match",{method:"POST",body});toast(result.message);await showVoteSettings()}catch(error){toast(error.message)}finally{report.inert=false}
    });
    await showVoteSettings();
+ }else{
+   const hint=document.createElement("div");hint.className="form-field full";hint.innerHTML="<small>تظهر إعدادات التصويت لنجم المباراة بعد حفظ المباراة بحالة منتهية.</small>";$("formFields").querySelector(".form-grid").appendChild(hint);
  }
  }catch(error){
  holder.querySelector("small").textContent="تعذر تحميل التشكيلة: "+error.message;
- const fallback=document.createElement("div");
- fallback.className="form-field full";
- fallback.style.cssText="margin-top:12px;padding:12px;border:1px solid #f0d4d6;border-radius:10px;background:#fffafa";
- fallback.innerHTML="<label>اللاعبون الذين شاركوا فعلياً في المباراة (بما فيهم البدلاء)</label><div id='playedPlayersList' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px'></div><small id='playedPlayersError' style='color:#b4232b'>تعذر تحميل قائمة اللاعبين: "+esc(error.message)+"</small><button type='button' id='retryPlayedPlayers' style='margin-top:9px;padding:8px 12px;border:0;border-radius:8px;background:#c51e2b;color:#fff'>إعادة تحميل قائمة اللاعبين</button>";
- const fallbackList=fallback.querySelector("#playedPlayersList");
- let fallbackPlayed=[];try{fallbackPlayed=Array.isArray(source.played_players)?source.played_players.map(Number):JSON.parse(source.played_players_json||"[]").map(Number)}catch{}
- fallback._getPlayedPlayers=()=>[...fallbackList.querySelectorAll("[data-played-player]:checked")].map(x=>Number(x.value));
- fallback.querySelector("#retryPlayedPlayers").onclick=async()=>{
-  const errorBox=fallback.querySelector("#playedPlayersError"),retry=fallback.querySelector("#retryPlayedPlayers");
-  retry.disabled=true;retry.textContent="جارٍ التحميل...";
-  try{
-   const data=await api("/api/players"),available=(data.players||[]).filter(p=>p.position!=="المدرب");
-   if(!available.length)throw new Error("لا توجد لاعبين مسجلون في قسم اللاعبين.");
-   fallbackList.innerHTML=available.map(p=>"<label style='display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #e2e5eb;border-radius:9px;background:#fff'><input type='checkbox' data-played-player value='"+Number(p.id)+"' "+(fallbackPlayed.includes(Number(p.id))?"checked":"")+"><span>"+esc(p.number||"—")+" — "+esc(p.name)+"</span></label>").join("");
-   errorBox.textContent="حدد كل لاعب دخل أرض الملعب، بما فيهم البدلاء.";errorBox.style.color="#667085";
-  }catch(retryError){errorBox.textContent="تعذر تحميل اللاعبين: "+retryError.message}
-  finally{retry.disabled=false;retry.textContent="إعادة تحميل قائمة اللاعبين"}
- };
- $("formFields").querySelector(".form-grid").appendChild(fallback);
+ const retry=document.createElement("button");retry.type="button";retry.textContent="إعادة المحاولة — تحميل قائمة اللاعبين";retry.className="add";holder.appendChild(retry);retry.onclick=()=>{if(confirm("إعادة فتح النموذج لتحميل اللاعبين؟ ستفقد التغييرات غير المحفوظة."))openEditor(create?null:source);};
 }
 }
 if(current==="admins"&&create){$("formFields").querySelector('[name="username"]').required=true;$("formFields").querySelector('[name="password"]').required=true}if(current==="admins"&&!create){const u=$("formFields").querySelector('[name="username"]');if(u)u.closest(".form-field").remove();const p=$("formFields").querySelector('[name="password"]');if(p){p.required=false;p.placeholder="اتركها فارغة دون تغيير"}}$("modal").classList.add("open")}

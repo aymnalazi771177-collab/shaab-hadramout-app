@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v42-match-vote';
+const CACHE_NAME = 'shaab-hadramout-v43-match-vote-unified';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -37,7 +37,7 @@ const ASSETS = [
   'js/madraj-common.js?v=photo-1',
   'js/madraj-cache.js?v=photo-1',
   'js/madraj.js?v=audience-badge-1',
-  'js/app.js?v=match-vote-1',
+  'js/app.js?v=match-vote-2',
   'manifest.json'
 ];
 

@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="css/style.css?v=store-type-20261216">
+    <link rel="stylesheet" href="css/style.css?v=fixture-1">
     <link rel="stylesheet" href="css/madraj.css?v=madraj-live-1">
 </head>
 <body>
@@ -105,47 +105,17 @@
                         <i class="fas fa-calendar-alt"></i>
                         <span>المباراة القادمة</span>
                     </div>
-                    <div class="match-content">
-                        <div class="league-name">دوري الدرجة الأولى</div>
-                        <div class="match-teams">
-                            <!-- Right: التلال -->
-                            <div class="team team-away">
-                                <div class="team-logo-container">
-                                    <div class="team-logo-img away-logo-img">
-                                        <svg viewBox="0 0 80 90" class="team-logo-svg">
-                                            <circle cx="40" cy="45" r="32" fill="#1a3a6e" stroke="#fff" stroke-width="2"/>
-                                            <text x="40" y="42" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold" font-family="Cairo">التلال</text>
-                                            <circle cx="40" cy="58" r="8" fill="none" stroke="#fff" stroke-width="1.5"/>
-                                            <path d="M40,50 L40,66 M32,54 L48,62 M48,54 L32,62" stroke="#fff" stroke-width="0.8"/>
-                                        </svg>
-                                    </div>
-                                </div>
-                                <span class="team-name">التلال</span>
-                            </div>
-
-                            <!-- Center: VS & Info -->
-                            <div class="match-info-center">
-                                <span class="vs-text">VS</span>
-                                <div class="match-date">
-                                    <i class="far fa-calendar-alt"></i>
-                                    <span>الجمعة 28 نوفمبر 2025</span>
-                                </div>
-                                <div class="match-time">
-                                    <i class="far fa-clock"></i>
-                                    <span>3:30 مساءً</span>
-                                </div>
-                            </div>
-
-                            <!-- Left: شعب حضرموت -->
-                            <div class="team team-home">
-                                <div class="team-logo-container">
-                                    <div class="team-logo-img home-logo">
-                                        <img src="images/logo.png" alt="شعب حضرموت" class="official-logo-img">
-                                    </div>
-                                </div>
-                                <span class="team-name">شعب حضرموت</span>
-                            </div>
-                        </div>
+                    <div class="match-content" hidden></div>
+                    <div class="match-awaiting">
+                        <img src="images/fixture-wait.webp" alt="" width="777" height="279">
+                        <h3>لم يُحدّد الموعد بعد</h3>
+                        <p>سنعلن هنا عن مواجهة النوارس القادمة</p>
+                        <button type="button" id="matchLatestResults">
+                            آخر النتائج
+                            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none">
+                                <path d="M10.5 2.5 5 8l5.5 5.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
             </section>
@@ -1179,6 +1149,6 @@
     <script src="js/photo-lossless.js?v=1"></script><script src="js/madraj-common.js?v=photo-1"></script>
     <script src="js/madraj-cache.js?v=photo-1"></script>
     <script src="js/madraj.js?v=photo-1"></script>
-    <script src="js/app.js?v=madraj-live-1"></script>
+    <script src="js/app.js?v=fixture-1"></script>
 </body>
 </html>

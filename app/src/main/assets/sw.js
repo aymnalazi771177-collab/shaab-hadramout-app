@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v34-photos';
+const CACHE_NAME = 'shaab-hadramout-v35-fixture';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -30,14 +30,14 @@ const ICON_ASSETS = [
 const ASSETS = [
   'index.html',
   'css/style.css',
-  'css/style.css?v=store-type-20261216',
+  'css/style.css?v=fixture-1',
   'js/app.js',
   'css/madraj.css?v=madraj-live-1',
   'js/photo-lossless.js?v=1',
   'js/madraj-common.js?v=photo-1',
   'js/madraj-cache.js?v=photo-1',
   'js/madraj.js?v=photo-1',
-  'js/app.js?v=madraj-live-1',
+  'js/app.js?v=fixture-1',
   'manifest.json'
 ];
 
@@ -45,6 +45,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(ASSETS);
+    // Image requests are served from the media cache, even on a first offline visit.
+    const media = await caches.open(MEDIA_CACHE);
+    await media.add('images/fixture-wait.webp');
     // A CDN failure must not prevent the app shell from installing.
     await Promise.allSettled(ICON_ASSETS.map(url =>
       cache.add(new Request(url, { mode: 'cors', credentials: 'omit' }))

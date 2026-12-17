@@ -1692,18 +1692,20 @@ document.addEventListener('DOMContentLoaded', function() {
                         ⚽ مسجلو الأهداف: ${m.scorers}
                     </div>
                 </div>
-            `).join('');
+            `).join('') || '<p class="matches-empty">لم تُنشر نتائج بعد.</p>';
         }
     }
     renderMatches('upcoming');
 
-    document.querySelectorAll('[data-match-tab]').forEach(tab => {
-        tab.addEventListener('click', function() {
-            document.querySelectorAll('[data-match-tab]').forEach(t => t.classList.remove('active'));
-            this.classList.add('active');
-            renderMatches(this.getAttribute('data-match-tab'));
-            if (window.__fanApiReady) refreshPredictionsUI();
+    function selectMatchTab(type) {
+        document.querySelectorAll('[data-match-tab]').forEach(tab => {
+            tab.classList.toggle('active', tab.getAttribute('data-match-tab') === type);
         });
+        renderMatches(type);
+        if (window.__fanApiReady) refreshPredictionsUI();
+    }
+    document.querySelectorAll('[data-match-tab]').forEach(tab => {
+        tab.addEventListener('click', () => selectMatchTab(tab.getAttribute('data-match-tab')));
     });
 
     // Render Standings
@@ -2233,8 +2235,22 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // Match banner click leads to match center modal
-    document.getElementById('matchBannerCard')?.addEventListener('click', openMatchModal);
+    // A postponed fixture remains in the list, but has no confirmed kickoff.
+    function nextClubMatch() {
+        return MATCHES_UPCOMING.find(match => match.status === 'upcoming' || match.status === 'live');
+    }
+    document.getElementById('matchBannerCard')?.addEventListener('click', event => {
+        if (event.target.closest('#matchLatestResults')) {
+            playTone(480, 'sine', 0.08);
+            navigateToPage('matchesPage');
+            selectMatchTab('results');
+            const scroll = document.querySelector('#matchesPage .page-scroll-content');
+            if (scroll) scroll.scrollTop = 0;
+            return;
+        }
+        const match = nextClubMatch();
+        if (match) window.openMatchModal(match.id);
+    });
 
     // ============================================
     // 7. SLIDER FUNCTIONALITY
@@ -3387,9 +3403,14 @@ document.addEventListener('DOMContentLoaded', function() {
         MATCHES_RESULTS = results;
         const banner = document.getElementById('matchBannerCard');
         if (banner) {
-            const match = upcoming[0] || results[0];
-            if (match) {
-                const finished = !upcoming.length;
+            const match = nextClubMatch();
+            const content = banner.querySelector('.match-content');
+            banner.classList.toggle('has-fixture', !!match);
+            banner.querySelector('.match-awaiting').hidden = !!match;
+            content.hidden = !match;
+            if (!match) {
+                content.textContent = '';
+            } else {
                 const safeText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
                 const safeUrl = value => {
                     const url = String(value || '').trim();
@@ -3406,28 +3427,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 const opponentName = match.opponent || 'المنافس';
                 const clubLogo = match.isHome ? match.homeLogo : match.opponentLogo;
                 const opponentLogo = match.isHome ? match.opponentLogo : match.homeLogo;
-                banner.querySelector('.match-header span').textContent = finished ? 'انتهى اللقاء' : 'المباراة القادمة';
-                banner.querySelector('.match-header i').className = finished ? 'fas fa-flag-checkered' : 'fas fa-calendar-alt';
-                banner.querySelector('.match-content').innerHTML = `
+                content.innerHTML = `
                     <div class="league-name">${safeText(match.round)}</div>
                     <div class="match-teams">
                         ${teamBlock(clubName, clubLogo, 'club')}
                         <div class="match-info-center">
-                            <span class="${finished ? 'score-badge' : 'vs-text'}">${finished ? safeText(match.score || '—') : 'VS'}</span>
+                            <span class="vs-text">VS</span>
                             <div class="match-date"><i class="far fa-calendar-alt"></i><span>${safeText(match.date)}</span></div>
-                            ${!finished && match.time ? `<div class="match-time"><i class="far fa-clock"></i><span>${safeText(match.time)}</span></div>` : ''}
+                            ${match.time ? `<div class="match-time"><i class="far fa-clock"></i><span>${safeText(match.time)}</span></div>` : ''}
                         </div>
                         ${teamBlock(opponentName, opponentLogo, 'opponent')}
                     </div>`;
             }
         }
-        if (banner && !upcoming.length && !results.length) {
-            const heading = banner.querySelector('.match-header span');
-            const content = banner.querySelector('.match-content');
-            if (heading) heading.textContent = 'لا توجد مباراة منشورة حالياً';
-            if (content) content.innerHTML = '<div class="empty-state">ستظهر هنا أحدث بيانات المباريات عند نشرها من لوحة الإدارة.</div>';
-        }
-        renderMatches('upcoming');
         const tab = document.querySelector('[data-match-tab].active');
         renderMatches(tab ? tab.getAttribute('data-match-tab') : 'upcoming');
         if (window.__fanApiReady) refreshPredictionsUI();

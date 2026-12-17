@@ -2691,3 +2691,8 @@ body.dark-mode .next-match-card .match-content{background:var(--card-bg)}
 .spotlight-info p{font-size:13.5px;font-weight:700;color:#ffe7e7;margin:0;overflow-wrap:anywhere}
 .spotlight-number{font-size:14px;font-weight:800;color:#fff}
 @media(max-width:340px){.spotlight-banner{min-height:145px}.spotlight-info{padding-right:8px}.spotlight-label{font-size:10px}.spotlight-info h3{font-size:17px}}
+
+/* Optional editorial note: keep the original height/layout when absent. */
+.spotlight-banner.has-phrase{aspect-ratio:auto;min-height:190px}
+.spotlight-info .spotlight-phrase{font-size:11px;line-height:1.6;font-weight:600;white-space:normal;overflow-wrap:anywhere;color:#fff3f3;margin:3px 0 0;padding-top:5px;border-top:1px solid #ffffff33}
+@media(max-width:340px){.spotlight-banner.has-phrase{min-height:180px}.spotlight-info .spotlight-phrase{font-size:10.5px}}

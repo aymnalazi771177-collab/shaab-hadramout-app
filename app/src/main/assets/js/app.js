@@ -3346,7 +3346,9 @@ document.addEventListener('DOMContentLoaded', function() {
         if(!p){root.hidden=true;root.replaceChildren();return}
         const photo=resolveClubMediaUrl(p.image_url);
         const num=String(p.price||'').trim();
-        const markup='<article class="spotlight-banner"><div class="spotlight-glow" aria-hidden="true"></div><span class="spotlight-watermark" aria-hidden="true">'+clubEscape(num)+'</span><img class="spotlight-portrait" src="'+clubEscape(photo)+'" alt="'+clubEscape(p.title)+'" loading="eager" decoding="async"><div class="spotlight-info"><div class="spotlight-label"><i class="fas fa-star" aria-hidden="true"></i> نجم تحت الأضواء</div><h3>'+clubEscape(p.title)+'</h3><p>'+clubEscape(p.content||'')+'</p>'+(num?'<span class="spotlight-number">'+clubEscape(num)+'</span>':'')+'</div></article>';
+        const [role,...phraseParts]=String(p.content||'').split('\n');
+        const phrase=phraseParts.join(' ').replace(/\s+/g,' ').trim().slice(0,90);
+        const markup='<article class="spotlight-banner'+(phrase?' has-phrase':'')+'"><div class="spotlight-glow" aria-hidden="true"></div><span class="spotlight-watermark" aria-hidden="true">'+clubEscape(num)+'</span><img class="spotlight-portrait" src="'+clubEscape(photo)+'" alt="'+clubEscape(p.title)+'" loading="eager" decoding="async"><div class="spotlight-info"><div class="spotlight-label"><i class="fas fa-star" aria-hidden="true"></i> نجم تحت الأضواء</div><h3>'+clubEscape(p.title)+'</h3><p>'+clubEscape(role)+'</p>'+(num?'<span class="spotlight-number">'+clubEscape(num)+'</span>':'')+(phrase?'<p class="spotlight-phrase">'+clubEscape(phrase)+'</p>':'')+'</div></article>';
         if(root.dataset.markup!==markup || !root.firstElementChild){root.innerHTML=markup;root.dataset.markup=markup}
         root.hidden=false;
     }

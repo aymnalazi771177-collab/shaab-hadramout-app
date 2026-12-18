@@ -3900,7 +3900,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 '<button type="button" class="match-vote-nominee'+(chosen?' selected':'')+'" data-home-vote-player="'+id+'" aria-pressed="'+chosen+'">'+inner+'<span class="match-vote-selector" aria-hidden="true"></span></button>';
         }).join('');
         const deadline=closed?'أُغلق التصويت':'التصويت متاح حتى '+new Intl.DateTimeFormat('ar-YE',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:'Asia/Aden'}).format(end);
-        return '<article class="match-vote-card"><div class="match-header"><i class="fas fa-trophy"></i><span>نجم المباراة</span></div><div class="match-vote-body"><h3>'+heading+'</h3><p>'+detail+'</p>'+
+        return '<article class="match-vote-card"><div class="match-vote-body"><h3>'+heading+'</h3><p>'+detail+'</p>'+
             (portraits?'<div class="match-vote-portraits">'+portraits+'</div>':'')+
             '<button type="button" class="match-vote-action" data-open-match-vote>'+ (closed?'عرض النتائج':'صوّت الآن')+' <i class="fas '+(closed?'fa-chevron-left':'fa-check')+'"></i></button><div class="match-vote-meta"><i class="far fa-clock"></i> '+clubEscape(deadline)+'</div></div></article>';
     }

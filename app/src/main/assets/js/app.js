@@ -3878,26 +3878,36 @@ document.addEventListener('DOMContentLoaded', function() {
         await loadClubNotifications();
     }
     // The public Home poll is cached alongside other CMS metadata. Personal votes are never cached.
-    let currentHomeVote=null,selectedVotePlayer=0,voteBusy=false,votePageSequence=0,voteRefreshTimer;
+    let currentHomeVote=null,homeVotePlayer=0,selectedVotePlayer=0,voteBusy=false,votePageSequence=0,voteRefreshTimer;
     const voteImage=url=>clubEscape(resolveClubMediaUrl(url||'')||'images/logo.png');
     const votePct=(votes,total)=>total?Math.round(100*Number(votes||0)/total):0;
     function voteHomeMarkup(poll){
         if(!poll||!poll.players?.length||!poll.visible)return '';
         const now=Date.now(),end=Date.parse(poll.closesAt),until=Date.parse(poll.displayUntil);
-        if(poll.status==='open'&&end<=now)return '';
-        if(poll.status==='closed'&&until<=now)return '';
+        if(poll.status==='open'&&(!Number.isFinite(end)||end<=now))return '';
+        if(poll.status==='closed'&&(!Number.isFinite(until)||until<=now))return '';
         if(!['open','closed'].includes(poll.status))return '';
         const closed=poll.status==='closed',winners=Array.isArray(poll.winner)?poll.winner:[];
         const photos=closed?winners.slice(0,3):poll.players.slice(0,3);
-        const heading=closed?(winners.length===1?'نجم المباراة باختيار الجمهور':winners.length>1?'نجوم المباراة باختيار الجمهور':'انتهى التصويت'):'صوّت لنجم المباراة';
-        const detail=closed?(winners.length?winners.map(x=>clubEscape(x.name)+' · '+votePct(x.votes,poll.totalVotes)+'٪').join('، '):'لم تسجّل أصوات في هذا التصويت'):'من يستحق أن يكون نجم اللقاء؟';
+        const heading=closed?(winners.length===1?'نجم المباراة باختيار الجمهور':winners.length>1?'نجوم المباراة باختيار الجمهور':'انتهى التصويت'):'التصويت لنجم المباراة';
+        const detail=closed?(winners.length?winners.map(x=>clubEscape(x.name)+' · '+votePct(x.votes,poll.totalVotes)+'٪').join('، '):'لم تسجّل أصوات في هذا التصويت'):'اختر اللاعب الذي كان الأفضل في المباراة';
+        const portraits=photos.map(p=>{
+            const id=Number(p.id),chosen=!closed&&homeVotePlayer===id;
+            const number=p.number??poll.players.find(player=>Number(player.id)===id)?.number;
+            const inner='<span class="match-vote-photo"><img src="'+voteImage(p.image_url)+'" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'images/logo.png\'">'+
+                (number==null||number===''?'':'<span class="match-vote-number">'+clubEscape(number)+'</span>')+'</span><strong class="match-vote-name">'+clubEscape(p.name)+'</strong>';
+            return closed?'<div class="match-vote-nominee match-vote-winner">'+inner+'</div>':
+                '<button type="button" class="match-vote-nominee'+(chosen?' selected':'')+'" data-home-vote-player="'+id+'" aria-pressed="'+chosen+'">'+inner+'<span class="match-vote-selector" aria-hidden="true"></span></button>';
+        }).join('');
+        const deadline=closed?'أُغلق التصويت':'التصويت متاح حتى '+new Intl.DateTimeFormat('ar-YE',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit',timeZone:'Asia/Aden'}).format(end);
         return '<article class="match-vote-card"><div class="match-header"><i class="fas fa-trophy"></i><span>نجم المباراة</span></div><div class="match-vote-body"><h3>'+heading+'</h3><p>'+detail+'</p>'+
-            (photos.length?'<div class="match-vote-portraits">'+photos.map(p=>'<img src="'+voteImage(p.image_url)+'" alt="'+clubEscape(p.name)+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'images/logo.png\'">').join('')+'</div>':'')+
-            '<button type="button" class="match-vote-action" data-open-match-vote>'+ (closed?'عرض النتائج':'صوّت الآن')+' <i class="fas fa-chevron-left"></i></button><div class="match-vote-meta"><i class="far fa-clock"></i> '+(closed?'أُغلق التصويت':'التصويت متاح الآن')+'</div></div></article>';
+            (portraits?'<div class="match-vote-portraits">'+portraits+'</div>':'')+
+            '<button type="button" class="match-vote-action" data-open-match-vote>'+ (closed?'عرض النتائج':'صوّت الآن')+' <i class="fas '+(closed?'fa-chevron-left':'fa-check')+'"></i></button><div class="match-vote-meta"><i class="far fa-clock"></i> '+clubEscape(deadline)+'</div></div></article>';
     }
     function paintHomeVote(poll){
         const host=document.getElementById('homeMatchVote');
         if(!host)return;
+        if(Number(currentHomeVote?.matchId)!==Number(poll?.matchId)||poll?.status!=='open'||!poll.players?.slice(0,3).some(p=>Number(p.id)===homeVotePlayer))homeVotePlayer=0;
         currentHomeVote=poll||null;
         const markup=voteHomeMarkup(poll);
         if(host.__voteMarkup!==markup){host.innerHTML=markup;host.__voteMarkup=markup;}
@@ -3934,11 +3944,26 @@ document.addEventListener('DOMContentLoaded', function() {
             const data=await fanApi('/api/man-of-match?match_id='+id);
             if(seq!==votePageSequence||currentAppPage!=='matchVotePage')return;
             if(!data.managed||!data.visible){host.innerHTML='<p>هذا التصويت غير متاح الآن.</p>';return}
-            pageVoteData=data;selectedVotePlayer=0;host.innerHTML=votePageMarkup(data);
+            pageVoteData=data;selectedVotePlayer=data.status==='open'&&!data.myVote&&Number(currentHomeVote?.matchId)===id&&data.players.some(p=>Number(p.id)===homeVotePlayer)?homeVotePlayer:0;host.innerHTML=votePageMarkup(data);
         }catch(error){if(seq===votePageSequence)host.innerHTML='<p>تعذر تحميل التصويت. تحقق من اتصال الإنترنت.</p><button class="match-vote-action" type="button" data-retry-vote>إعادة المحاولة</button>'}
     }
     document.getElementById('homeMatchVote')?.addEventListener('click',e=>{
-        if(!e.target.closest('[data-open-match-vote]')||!currentHomeVote)return;
+        if(!currentHomeVote)return;
+        const choice=e.target.closest('[data-home-vote-player]');
+        if(choice){
+            const id=Number(choice.dataset.homeVotePlayer);
+            if(currentHomeVote.status!=='open'||Date.parse(currentHomeVote.closesAt)<=Date.now()||!currentHomeVote.players.slice(0,3).some(p=>Number(p.id)===id))return;
+            homeVotePlayer=id;
+            // Change only the selection state; do not reload photos on a tap.
+            const host=document.getElementById('homeMatchVote');
+            host.querySelectorAll('[data-home-vote-player]').forEach(button=>{
+                const selected=Number(button.dataset.homeVotePlayer)===id;
+                button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
+            });
+            host.__voteMarkup=voteHomeMarkup(currentHomeVote);
+            return;
+        }
+        if(!e.target.closest('[data-open-match-vote]'))return;
         openedVoteMatch=Number(currentHomeVote.matchId);navigateToPage('matchVotePage');
     });
     document.getElementById('matchVoteContent')?.addEventListener('click',async e=>{
@@ -3951,7 +3976,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if(!localStorage.getItem(FAN_TOKEN_KEY)){navigateToPage('fansPage');return}
         if(!confirm('هل تؤكد اختيارك؟ لا يمكن تغيير التصويت بعد تسجيله.'))return;
         voteBusy=true;submit.disabled=true;
-        try{await fanApi('/api/man-of-match',{method:'POST',body:JSON.stringify({match_id:openedVoteMatch,player_id:selectedVotePlayer})});showToast('تم تسجيل صوتك بنجاح');if(currentAppPage==='matchVotePage')await loadVotePage();loadHomeVote()}
+        try{await fanApi('/api/man-of-match',{method:'POST',body:JSON.stringify({match_id:openedVoteMatch,player_id:selectedVotePlayer})});showToast('تم تسجيل صوتك بنجاح');homeVotePlayer=0;if(currentAppPage==='matchVotePage')await loadVotePage();loadHomeVote()}
         catch(error){showToast(error.message||'تعذر تسجيل التصويت');if(error.status===401)navigateToPage('fansPage');else if(currentAppPage==='matchVotePage')await loadVotePage()}
         finally{voteBusy=false;if(submit.isConnected)submit.disabled=false}
     });

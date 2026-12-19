@@ -2741,3 +2741,23 @@ body.dark-mode .next-match-card .match-content{background:var(--card-bg)}
 .match-vote-bar span{display:block;background:#d71928;height:100%;border-radius:9px}
 .match-vote-page .match-vote-action{width:100%;border-radius:12px;margin:2px 0 12px}
 .match-vote-result{color:#b71424;font-weight:800;font-size:12px}
+
+
+/* Home cards: dark theme only; preserve approved light layout. */
+body.dark-mode .spotlight-banner{background:radial-gradient(ellipse at 14% 0%,#66303c 0%,transparent 53%),linear-gradient(125deg,#30212a 0%,var(--card-bg) 55%,#26191e 100%);border-color:var(--border-color)}
+body.dark-mode .spotlight-glow{opacity:.28}
+body.dark-mode .spotlight-info h3,body.dark-mode .spotlight-number{color:var(--text-dark)}
+body.dark-mode .spotlight-info p,body.dark-mode .spotlight-info .spotlight-phrase{color:var(--text-muted)}
+body.dark-mode .next-match-card .match-awaiting{background:var(--card-bg);color:var(--text-dark)}
+body.dark-mode .next-match-card .match-awaiting p{color:var(--text-muted)}
+body.dark-mode .next-match-card .match-content{background:var(--card-bg);color:var(--text-dark)}
+body.dark-mode .next-match-card .kc-live,body.dark-mode .next-match-card .kc-hold{background:#30212a;color:#ff9ca0}
+body.dark-mode .match-vote-card{background:var(--card-bg);border-color:var(--border-color)}
+body.dark-mode .match-vote-body{background:var(--card-bg);color:var(--text-dark)}
+body.dark-mode .match-vote-body>p{color:var(--text-muted)}
+body.dark-mode .match-vote-nominee{background:var(--bg-page);color:var(--text-dark);border-color:var(--border-color)}
+body.dark-mode .match-vote-nominee.selected{border-color:#ff767c;box-shadow:0 0 0 1px #ff767c}
+body.dark-mode .match-vote-photo{background:var(--bg-page)}
+body.dark-mode .match-vote-selector{background:var(--card-bg);border-color:var(--text-muted)}
+body.dark-mode .match-vote-nominee.selected .match-vote-selector{background:#ff767c;border-color:#ff767c;box-shadow:inset 0 0 0 3px var(--card-bg)}
+body.dark-mode .match-vote-card .match-vote-meta{background:var(--bg-page);color:var(--text-muted)}

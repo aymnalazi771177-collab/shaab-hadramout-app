@@ -67,7 +67,7 @@ self.addEventListener('activate', (event) => {
 
 const imageInflight = new Map();
 const imageRefreshAt = new Map();
-function fetchImageOnce(request,cache,immutable) {
+function fetchImageOnce(request,cache,immutable,event) {
   const key = request.url + '|' + request.mode + '|' + request.credentials;
   if (!imageInflight.has(key)) {
     const pending = (async () => {
@@ -75,7 +75,7 @@ function fetchImageOnce(request,cache,immutable) {
         const response = await fetch(request);
         if (response.status === 200 || response.type === 'opaque') {
           if (!immutable) imageRefreshAt.set(request.url,Date.now());
-          if (cache) await cache.put(request,response.clone()).catch(() => {});
+          if (cache) event.waitUntil(cache.put(request,response.clone()).catch(() => {}));
         }
         return response;
       } catch { return null; }
@@ -118,7 +118,7 @@ self.addEventListener('fetch', (event) => {
         /^\/api\/media\/[a-f0-9-]{36}\.(jpg|png|webp|gif)$/i.test(url.pathname);
       if (cached && immutable) return null;
       if (cached && Date.now() - (imageRefreshAt.get(request.url) || 0) < 1800000) return null;
-      return fetchImageOnce(request,cache,immutable);
+      return fetchImageOnce(request,cache,immutable,event);
     });
     event.waitUntil(refresh.then(() => undefined, () => undefined));
     event.respondWith(cachedPromise.then(async cached =>

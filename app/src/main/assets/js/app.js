@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const CLUB_CACHE_PREFIX = 'shaab_club_content_v2:';
     const clubRequests = new Map(), clubRequestQueue = [];
     let activeClubRequests = 0;
-    const priorityClubPaths = new Set(['/api/news','/api/carousel','/api/matches','/api/reels','/api/ads','/api/sections?section=spotlight']);
+    const priorityClubPaths = new Set(['/api/news','/api/carousel','/api/matches','/api/reels','/api/ads','/api/sections?section=spotlight','/api/gallery','/api/gallery-albums','/api/legends']);
     function pumpClubRequests() {
         clubRequestQueue.sort((a,b)=>b.priority-a.priority);
         while(activeClubRequests<4 && clubRequestQueue.length) {
@@ -2213,7 +2213,10 @@ document.addEventListener('DOMContentLoaded', function() {
         const currentImage=slides[index]?.querySelector('img');
         const nextImage=slides[(index+1)%slides.length]?.querySelector('img');
         if(currentImage){currentImage.loading='eager';currentImage.fetchPriority='high'}
-        if(nextImage&&nextImage!==currentImage){nextImage.loading='eager';nextImage.fetchPriority='low'}
+        if(nextImage&&nextImage!==currentImage){
+            const warmNext=()=>{nextImage.loading='eager';nextImage.fetchPriority='low'};
+            if(currentImage&&!currentImage.complete){currentImage.addEventListener('load',warmNext,{once:true});currentImage.addEventListener('error',warmNext,{once:true})}else warmNext();
+        }
     }
     function nextSlide() { goToSlide(currentSlide + 1); }
     function prevSlide() { goToSlide(currentSlide - 1); }
@@ -3047,7 +3050,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const cached=readClubSnapshot(cacheKey);
         if(navigator.onLine===false)return cached?Promise.resolve(cached):Promise.reject(Error("غير متصل بالإنترنت"));
         const promise=new Promise((resolve,reject)=>{
-            clubRequestQueue.push({priority:priorityClubPaths.has(cacheKey)?2:1,resolve,reject,run:async()=>{
+            clubRequestQueue.push({priority:['/api/carousel','/api/matches'].includes(cacheKey)?3:priorityClubPaths.has(cacheKey)?2:1,resolve,reject,run:async()=>{
                 const ctrl=new AbortController();
                 const timer=setTimeout(()=>ctrl.abort(),15000);
                 try{
@@ -3848,16 +3851,16 @@ document.addEventListener('DOMContentLoaded', function() {
     const renderedClubJobs=new Map();
     async function loadAllClubContent() {
         const jobs = [
+            ['/api/carousel', d => applyClubCarousel(d.slides)],
+            ['/api/matches', d => applyClubMatches(d.matches)],
             ['/api/news', d => applyClubNews(d.news)],
             ['/api/players', d => applyClubPlayers(d.players)],
             ['/api/sections?section=spotlight', d => paintSpotlight(d.items)],
-            ['/api/matches', d => applyClubMatches(d.matches)],
             ['/api/transfers', d => applyClubTransfers(d.transfers)],
             ['/api/gallery', d => applyClubGallery(d.media)],
             ['/api/gallery-albums', d => applyClubAlbums(d.albums)],
             ['/api/archive', d => applyClubArchive(d.media)],
             ['/api/anthems', d => applyClubAnthems(d.anthems)],
-            ['/api/carousel', d => applyClubCarousel(d.slides)],
             ['/api/history', d => loadClubHistory(d)],
             ['/api/legends', d => { CLUB_LEGENDS = Array.isArray(d.legends) ? d.legends : []; renderClubLegends(); }]
         ];
@@ -4105,9 +4108,9 @@ document.addEventListener('DOMContentLoaded', function() {
         user:()=>fanCurrentUser, notify:showToast});
     // Prioritize the home feed; warm off-screen images gradually after content loads.
     const startupTasks = [
+        loadAllClubContent(),
         loadClubAds(),
         loadClubReels(),
-        loadAllClubContent(),
         loadHomeVote(),
         loadPublicTournaments(),
         loadClubStore(),

@@ -86,8 +86,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const add=v=>{const url=validWarmUrl(v);if(url&&!warmedImages.has(url))urls.add(url)};
             const collect=root=>root?.querySelectorAll('img[src],video[poster]').forEach(el=>add(el.tagName==='VIDEO'?el.poster:el.currentSrc||el.src));
             collect(document.getElementById('homePage'));
-            collect(document.querySelector('.app-page.active'));
-            document.querySelectorAll('.app-page:not(.active)').forEach(collect);
+            collect(document.querySelector('.page.active'));
+            // Hidden pages are warmed through saved snapshots, not DOM scans.
             const scan=(value,key='')=>{
                 if(typeof value==='string'){
                     if(/(?:images|photos|gallery)_json$/i.test(key)){
@@ -108,6 +108,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }catch{}
             // Only idle, low-priority transfers; viewed content always has precedence.
             for(const url of urls){
+                if(Date.now()-lastForegroundActivity<12000)break;
                 if(navigator.onLine===false||document.hidden)break;
                 try{if('caches' in window&&await caches.match(url)){warmedImages.add(url);continue}}catch{}
                 await new Promise(resolve=>setTimeout(resolve,350));
@@ -129,9 +130,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     let warmTimer;
+    let lastForegroundActivity=Date.now();
+    for(const event of ['pointerdown','touchstart','scroll']) document.addEventListener(event,()=>{lastForegroundActivity=Date.now();scheduleImageWarm()},{passive:true,capture:true});
     function scheduleImageWarm(){
         clearTimeout(warmTimer);
-        warmTimer=setTimeout(()=>preloadAppImages(),7000);
+        warmTimer=setTimeout(()=>preloadAppImages(),15000);
     }
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleImageWarm()});
     window.addEventListener('online',scheduleImageWarm);
@@ -475,9 +478,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const target = document.getElementById('managedContent-' + key);
         if (!target) return;
         const apiPath = '/api/sections?section=' + encodeURIComponent(key);
+        if (managedSectionReady.has(key)) return;
         const cached = readClubSnapshot(apiPath);
         if (cached) renderManagedSection(key, cached);
-        if (managedSectionReady.has(key)) return;
         if (managedSectionPromises.has(key)) return managedSectionPromises.get(key);
         if (!cached) target.innerHTML = '<div class="managed-loading">جارٍ تجهيز محتوى القسم...</div>';
         const task = (async () => {
@@ -4109,11 +4112,16 @@ document.addEventListener('DOMContentLoaded', function() {
         loadClubReels(),
         loadAllClubContent(),
         loadHomeVote(),
-        loadPublicTournaments(),
-        loadClubStore(),
-        ...Object.keys(MANAGED_SECTION_PAGES).map(key => loadManagedSection(key))
+        loadClubStore()
     ];
     Promise.allSettled(startupTasks).then(() => {
+        // Defer non-home section requests; navigation can load them immediately.
+        setTimeout(async()=>{
+            for(const key of Object.keys(MANAGED_SECTION_PAGES)){
+                await loadManagedSection(key);
+                await new Promise(resolve=>setTimeout(resolve,500));
+            }
+        },15000);
         // Merge the seven sports feeds into the main news list after their first load.
         refreshSportsNewsFromSnapshots();
         // Do not delay entry to the app; image warming continues in the background.

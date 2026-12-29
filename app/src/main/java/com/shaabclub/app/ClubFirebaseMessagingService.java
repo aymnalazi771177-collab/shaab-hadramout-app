@@ -27,7 +27,7 @@ public class ClubFirebaseMessagingService extends FirebaseMessagingService {
         if (body == null || body.trim().isEmpty()) {
             body = message.getData().get("body");
         }
-        if (title == null || title.trim().isEmpty()) title = "نادي شعب حضرموت";
+        if (title == null || title.trim().isEmpty()) title = "نادي المكلا الرياضي";
         if (body == null || body.trim().isEmpty()) body = "لديك إشعار جديد";
 
         String newsId = message.getData().get("newsId");
@@ -44,7 +44,7 @@ public class ClubFirebaseMessagingService extends FirebaseMessagingService {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
-                "تنبيهات نادي شعب حضرموت",
+                "تنبيهات نادي المكلا الرياضي",
                 NotificationManager.IMPORTANCE_HIGH
             );
             channel.setDescription("أخبار النادي وتنبيهات المباريات");
@@ -86,3 +86,4 @@ public class ClubFirebaseMessagingService extends FirebaseMessagingService {
         }
     }
 }
+

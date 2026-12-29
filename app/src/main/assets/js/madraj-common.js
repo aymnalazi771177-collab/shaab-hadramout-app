@@ -28,7 +28,7 @@ function client(admin,getToken){
    const body=await res.json().catch(()=>null);
    if(!res.ok||!body)throw Object.assign(new Error(body?.message||'لم تكتمل العملية، حاول مجدداً'),{status:res.status});
    return body;
-  }catch(e){if(e.status)throw e;throw new Error('تعذّر الاتصال بمدرج النوارس، تحقق من الشبكة وحاول مجدداً')}
+  }catch(e){if(e.status)throw e;throw new Error('تعذّر الاتصال بمدرج الأخضر، تحقق من الشبكة وحاول مجدداً')}
   finally{clearTimeout(timer)}
  }
  function image(a,p,cls=''){
@@ -85,7 +85,7 @@ function compose(root,{api,admin=false,old=null,name='',done,cancel}){
  const feedback=s=>{output.textContent=s};
  const draw=()=>{
   const pic=item=>item.file?`<img loading="lazy" src="${item.preview}" alt="الصورة المختارة">`:api.image(old,item.photo);
-  stage.innerHTML=!list.length?`<button type="button" class="mj-drop" data-edit-mj="add">${icon('camera')}شارك بلحظاتك مع النوارس</button>`:
+  stage.innerHTML=!list.length?`<button type="button" class="mj-drop" data-edit-mj="add">${icon('camera')}شارك بلحظاتك مع الأخضر</button>`:
    `<div class="mj-cover">${pic(selected)}<span>الغلاف · ${list.length} صور</span></div>
    <div class="mj-tray">${list.map((item,i)=>`<div class="mj-choice ${item===selected?'selected':''}" data-slot="${i}">
     <button type="button" data-edit-mj="cover" aria-label="تعيين صورة الغلاف">${pic(item)}</button>
@@ -140,3 +140,4 @@ function compose(root,{api,admin=false,old=null,name='',done,cancel}){
 }
 window.MadrajTools={escape,icon,cover,badge,status,client,compose,base};
 })();
+

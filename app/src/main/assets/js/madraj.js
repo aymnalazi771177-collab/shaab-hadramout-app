@@ -46,7 +46,7 @@ function renderHome(){
  const others=feed.albums.filter(a=>a!==star?.a).slice(0,3);
  if(star&&others.length<3)others.push(star.a);
  const markup=hero(false)+(others.length>1?`<div class="mj-thumbs">${others.slice(0,3).map(a=>`<button data-open-album="${a.id}">${image(a,cover(a))}</button>`).join('')}</div>`:'')+
- (!star?empty(failed?'تعذّر تحميل الصور <button data-mj="refresh">إعادة المحاولة</button>':'كن أول من يشارك صورته مع النوارس'):'')+shareButton(true);
+ (!star?empty(failed?'تعذّر تحميل الصور <button data-mj="refresh">إعادة المحاولة</button>':'كن أول من يشارك صورته مع الأخضر'):'')+shareButton(true);
  if(homeMarkup!==markup){summary.innerHTML=markup;homeMarkup=markup}
  hydrate(summary);
 }
@@ -74,7 +74,7 @@ function renderGallery(message=''){
 }
 function title(s){$('madrajTitle').textContent=s}
 function grid(y=0){
- mode='grid';album=null;title('مدرج النوارس');
+ mode='grid';album=null;title('مدرج الأخضر');
  body.innerHTML=shareButton(false)+hero(true)+
  `<div class="mj-tabs">${[['all','الكل'],['club','عدسة النادي'],['fans','مشاركات الجمهور'],['mine','مشاركاتي']].map(([id,label])=>`<button data-mj-tab="${id}" aria-pressed="${id===tab}">${label}</button>`).join('')}</div>
  <div class="mj-heading"><h3>${tab==='mine'?'مشاركاتي':'معرض الجماهير'}</h3>
@@ -278,3 +278,4 @@ function init(config){
 }
 window.Madraj={init,open,back,refresh,leave};
 })();
+

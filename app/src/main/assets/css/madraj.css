@@ -1,4 +1,4 @@
-.mj{--mj-red:var(--primary-red,#d91922);--mj-bg:var(--card-bg,#fff);--mj-ink:var(--text-dark,#182236);--mj-muted:var(--text-muted,#66768b);--mj-line:var(--border-color,#dce3ed);--mj-shadow:var(--shadow-soft,0 4px 14px #15274213);color:var(--mj-ink);direction:rtl;font-size:12px;line-height:1.6}
+.mj{--mj-red:var(--primary-red,#1ba040);--mj-bg:var(--card-bg,#fff);--mj-ink:var(--text-dark,#182236);--mj-muted:var(--text-muted,#66768b);--mj-line:var(--border-color,#dce3ed);--mj-shadow:var(--shadow-soft,0 4px 14px #15274213);color:var(--mj-ink);direction:rtl;font-size:12px;line-height:1.6}
 .mj [hidden],#madrajViewer[hidden]{display:none!important}
 .mj :is(button,input,select,textarea){font-family:inherit}
 .mj button{cursor:pointer}
@@ -9,7 +9,7 @@
 #madrajHome{margin:4px 0 0}
 #madrajSummary{padding:12px 14px 0}
 #madrajBody{padding:12px 13px calc(86px + env(safe-area-inset-bottom,0px));flex:none}
-.mj .mj-action{width:100%;min-height:41px;background:linear-gradient(130deg,#e31a24,#bf0d16);border:1px solid var(--mj-red);border-radius:12px;color:#fff;display:flex;gap:8px;justify-content:center;align-items:center;font-size:13px;font-weight:800;padding:7px 10px;margin:0 0 12px}
+.mj .mj-action{width:100%;min-height:41px;background:linear-gradient(130deg,#1ca743,#118c33);border:1px solid var(--mj-red);border-radius:12px;color:#fff;display:flex;gap:8px;justify-content:center;align-items:center;font-size:13px;font-weight:800;padding:7px 10px;margin:0 0 12px}
 .mj .mj-action i{font-size:16px}
 .mj .mj-action.mj-line{background:var(--mj-bg);color:var(--mj-red);margin:10px 0 0}
 .mj .mj-hero{position:relative;isolation:isolate;border-radius:15px;overflow:hidden;background:#3e414b;box-shadow:var(--mj-shadow);aspect-ratio:1.68}
@@ -23,10 +23,10 @@
 .mj-person{position:absolute;bottom:10px;right:13px;font-size:14.5px;font-weight:800;color:white;z-index:2;max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mj-person small,.mj-info small,.mj-winner small,#madrajViewer small{display:block;font-weight:600;font-size:10.5px}
 .mj .mj-heart{display:inline-flex;align-items:center;justify-content:center;gap:4px;direction:ltr;font-size:11.5px;font-weight:800;min-height:30px;padding:4px 6px;border-radius:22px;flex-shrink:0}
-.mj .mj-heart i,.mj-info small i,.mj-official i,.mj-winner small i{color:#e41b29}
-.mj .mj-heart[aria-pressed=true]{color:#b40018;background:#ffe0e6}
+.mj .mj-heart i,.mj-info small i,.mj-official i,.mj-winner small i{color:#1da844}
+.mj .mj-heart[aria-pressed=true]{color:#07842a;background:#e2fde9}
 .mj .mj-hero .mj-heart{top:auto;bottom:9px;right:auto;left:9px;padding:3px 9px;background:#08090bb0;color:white;min-height:26px}
-.mj .mj-hero .mj-heart[aria-pressed=true],.mj .mj-hero .mj-heart[aria-pressed=true] i{background:#c40917;color:white}
+.mj .mj-hero .mj-heart[aria-pressed=true],.mj .mj-hero .mj-heart[aria-pressed=true] i{background:#0e9032;color:white}
 .mj-thumbs{display:flex;gap:7px;margin-top:8px}
 .mj-thumbs button,.mj-shot{position:relative;display:block;aspect-ratio:1.32;overflow:hidden}
 .mj-thumbs button{flex:1;min-width:0;border-radius:10px}
@@ -49,7 +49,7 @@
 .mj-state{display:inline-block;margin:6px 8px 9px;padding:4px 8px;font-size:11px;border-radius:12px;font-weight:800}
 .mj-published{color:#125e37;background:#def8ee}
 .mj-pending{color:#885006;background:#fff0c4}
-.mj-rejected,.mj-hidden{color:#a51b1b;background:#fff0f0}
+.mj-rejected,.mj-hidden{color:#1a7a35;background:#f1fef5}
 .mj-card p,.mj-box p,.mj-bar p{margin:6px 10px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
 .mj .mj-winner{display:flex;width:100%;padding:8px;align-items:center;gap:10px;margin-bottom:10px}
 .mj-winner img{width:88px;height:68px;border-radius:9px}
@@ -90,8 +90,8 @@
 #madrajAdmin .mj-heading{flex-wrap:wrap}
 #madrajAdmin h3{font-size:18px}
 .mj-tools{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
-.mj-tools button,.mj-manager button{border-radius:9px;padding:8px 11px;font-size:13px;background:white;color:#b5121b;border:1px solid #eccacf;font-weight:700}
-.mj-tools button.active,.mj-tools button.mj-go{background:#c91922;color:white}
+.mj-tools button,.mj-manager button{border-radius:9px;padding:8px 11px;font-size:13px;background:white;color:#006128;border:1px solid #ccead4;font-weight:700}
+.mj-tools button.active,.mj-tools button.mj-go{background:#1a943c;color:white}
 .mj-manager .mj-card img{height:145px}
 .mj-manager p{white-space:pre-wrap;overflow-wrap:anywhere}
 .mj-manager dialog{margin:auto;border:none;border-radius:16px;background:#121925;color:white;padding:10px;max-width:95vw;max-height:94vh}
@@ -102,4 +102,5 @@
 .mj .mj-card .mj-heart:only-child{margin:4px}
 .mj-card b,.mj-box h3,.mj-manager h3,.mj-winner b,.mj-bar b{overflow-wrap:anywhere}
 .mj .mj-action:disabled{opacity:.52}
-.mj button[data-edit-mj="remove"]{color:#bf0d16}
+.mj button[data-edit-mj="remove"]{color:#118c33}
+

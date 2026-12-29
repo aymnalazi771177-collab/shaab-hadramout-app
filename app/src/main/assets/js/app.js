@@ -1,5 +1,5 @@
 // ============================================
-// نادي شعب حضرموت - App Core JavaScript (SPA + Pro Features)
+// نادي المكلا الرياضي - App Core JavaScript (SPA + Pro Features)
 // ============================================
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', function() {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
 
-        const colors = ['#DB1E24', '#FFD700', '#FFFFFF', '#B5121B', '#FF3038'];
+        const colors = ['#087b36', '#FFD700', '#FFFFFF', '#006128', '#16a34a'];
         confettiParticles = [];
 
         for (let i = 0; i < 90; i++) {
@@ -371,7 +371,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const content = escapeManagedText(item.content).replace(/\n/g, '<br>');
         const gallery = Array.isArray(item.images) ? item.images : [];
         const galleryMarkup = gallery.length ? '<section class="news-attached-gallery" aria-label="صور الخبر"><h4><i class="fas fa-images"></i> صور الخبر</h4><div class="news-attached-gallery-grid">' + gallery.map((url,index) => '<button type="button" class="news-attached-gallery-item" data-gallery-image="' + index + '" aria-label="عرض الصورة ' + (index + 1) + '"><img src="' + escapeManagedText(url) + '" alt="' + title + ' - صورة ' + (index + 1) + '" loading="lazy"></button>').join('') + '</div></section>' : '';
-        body.innerHTML = '<article class="article-detail">' + cover + '<h3 class="article-title">' + title + '</h3><div class="article-body">' + content + '</div>' + galleryMarkup + '<div class="article-footer"><span class="article-source">المركز الإعلامي لنادي شعب حضرموت</span></div></article>';
+        body.innerHTML = '<article class="article-detail">' + cover + '<h3 class="article-title">' + title + '</h3><div class="article-body">' + content + '</div>' + galleryMarkup + '<div class="article-footer"><span class="article-source">المركز الإعلامي لنادي المكلا الرياضي</span></div></article>';
         body.scrollTop = 0;
         sheet.scrollTop = 0;
         if (!overlay.classList.contains('active')) history.pushState({ ...(history.state || {}), appPage: currentAppPage, newsArticle: true }, '', location.href);
@@ -394,7 +394,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const content = escapeManagedText(item.content).replace(/\n/g, '<br>');
         const gallery = Array.isArray(item.images) ? item.images : [];
         const galleryMarkup = gallery.length ? '<section class="news-attached-gallery" aria-label="صور الخبر"><h4><i class="fas fa-images"></i> صور الخبر</h4><div class="news-attached-gallery-grid">' + gallery.map((url,index) => '<button type="button" class="news-attached-gallery-item" data-gallery-image="' + index + '" aria-label="عرض الصورة ' + (index + 1) + '"><img src="' + escapeManagedText(url) + '" alt="' + title + ' - صورة ' + (index + 1) + '" loading="lazy"></button>').join('') + '</div></section>' : '';
-        body.innerHTML = '<article class="article-detail">' + cover + '<h3 class="article-title">' + title + '</h3><div class="article-body">' + content + '</div>' + galleryMarkup + '<div class="article-footer"><span class="article-source">المركز الإعلامي لنادي شعب حضرموت</span></div></article>';
+        body.innerHTML = '<article class="article-detail">' + cover + '<h3 class="article-title">' + title + '</h3><div class="article-body">' + content + '</div>' + galleryMarkup + '<div class="article-footer"><span class="article-source">المركز الإعلامي لنادي المكلا الرياضي</span></div></article>';
         body.scrollTop = 0;
         sheet.scrollTop = 0;
         if (!overlay.classList.contains('active')) history.pushState({ ...(history.state || {}), appPage: currentAppPage, newsArticle: true }, '', location.href);
@@ -416,7 +416,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const content = escapeManagedText(item.content).replace(/\n/g, '<br>');
         const gallery = Array.isArray(item.images) ? item.images : [];
         const galleryMarkup = gallery.length ? '<section class="news-attached-gallery" aria-label="صور الخبر"><h4><i class="fas fa-images"></i> صور الخبر</h4><div class="news-attached-gallery-grid">' + gallery.map((url,index) => '<button type="button" class="news-attached-gallery-item" data-gallery-image="' + index + '" aria-label="عرض الصورة ' + (index + 1) + '"><img src="' + escapeManagedText(url) + '" alt="' + title + ' - صورة ' + (index + 1) + '" loading="lazy"></button>').join('') + '</div></section>' : '';
-        body.innerHTML = '<article class="article-detail">' + cover + '<h3 class="article-title">' + title + '</h3><div class="article-body">' + content + '</div>' + galleryMarkup + '<div class="article-footer"><span class="article-source">المركز الإعلامي لنادي شعب حضرموت</span></div></article>';
+        body.innerHTML = '<article class="article-detail">' + cover + '<h3 class="article-title">' + title + '</h3><div class="article-body">' + content + '</div>' + galleryMarkup + '<div class="article-footer"><span class="article-source">المركز الإعلامي لنادي المكلا الرياضي</span></div></article>';
         body.scrollTop = 0;
         sheet.scrollTop = 0;
         if (!overlay.classList.contains('active')) history.pushState({ ...(history.state || {}), appPage: currentAppPage, newsArticle: true }, '', location.href);
@@ -438,7 +438,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const content = escapeManagedText(item.content).replace(/\n/g, '<br>');
         const gallery = Array.isArray(item.images) ? item.images : [];
         const galleryMarkup = gallery.length ? '<section class="news-attached-gallery" aria-label="صور الخبر"><h4><i class="fas fa-images"></i> صور الخبر</h4><div class="news-attached-gallery-grid">' + gallery.map((url,index) => '<button type="button" class="news-attached-gallery-item" data-gallery-image="' + index + '" aria-label="عرض الصورة ' + (index + 1) + '"><img src="' + escapeManagedText(url) + '" alt="' + title + ' - صورة ' + (index + 1) + '" loading="lazy"></button>').join('') + '</div></section>' : '';
-        body.innerHTML = '<article class="article-detail">' + cover + '<h3 class="article-title">' + title + '</h3><div class="article-body">' + content + '</div>' + galleryMarkup + '<div class="article-footer"><span class="article-source">المركز الإعلامي لنادي شعب حضرموت</span></div></article>';
+        body.innerHTML = '<article class="article-detail">' + cover + '<h3 class="article-title">' + title + '</h3><div class="article-body">' + content + '</div>' + galleryMarkup + '<div class="article-footer"><span class="article-source">المركز الإعلامي لنادي المكلا الرياضي</span></div></article>';
         body.scrollTop = 0;
         sheet.scrollTop = 0;
         if (!overlay.classList.contains('active')) history.pushState({ ...(history.state || {}), appPage: currentAppPage, newsArticle: true }, '', location.href);
@@ -735,7 +735,7 @@ document.addEventListener('DOMContentLoaded', function() {
             STORIES_DATA = payload.reels.map((group, index) => {
                 const stories = (group.stories || []).map((item, storyIndex) => ({
                     id: item.id,
-                    title: group.title || ('يوميات النوارس ' + (index + 1)),
+                    title: group.title || ('يوميات الأخضر ' + (index + 1)),
                     time: 'من يوميات النادي',
                     thumb: resolveClubMediaUrl(item.thumbnail_url || item.media_url),
                     fullImg: resolveClubMediaUrl(item.media_url),
@@ -745,7 +745,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }));
                 return {
                     id: group.id,
-                    title: group.title || ('يوميات النوارس ' + (index + 1)),
+                    title: group.title || ('يوميات الأخضر ' + (index + 1)),
                     badge: stories.length + ' حالة',
                     thumb: stories[0]?.thumb || 'images/logo.png',
                     stories
@@ -1130,7 +1130,7 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
 
             <div class="fan-cheer-section">
-                <h4 style="font-size:13.5px; font-weight:800;">تشجيع جماهير النوارس 👏</h4>
+                <h4 style="font-size:13.5px; font-weight:800;">تشجيع جماهير الأخضر 👏</h4>
                 <p style="font-size:11px; opacity:0.9; margin-top:2px;">أرسل هتافك وتحيتك للاعب لدعمه في المباراة القادمة!</p>
                 <button class="fan-cheer-btn" id="fanCheerActionBtn">
                     <i class="fas fa-hands-clapping"></i> <span id="cheerCountLabel">${player.cheers}</span> تشجيع
@@ -1176,21 +1176,21 @@ document.addEventListener('DOMContentLoaded', function() {
             const playersByLine = groups.map(group => selected.filter(player => group.slots.includes(player.lineupSlot)));
             const lineupHtml = selected.length ? `
                 <section style="margin:16px 0">
-                    <h3 style="font-size:15px;font-weight:900;margin:0 0 10px;color:var(--text-dark)">تشكيلة شعب حضرموت <span style="color:var(--primary-red)">(${esc(match.formation || 'الخطة غير محددة')})</span></h3>
+                    <h3 style="font-size:15px;font-weight:900;margin:0 0 10px;color:var(--text-dark)">تشكيلة نادي المكلا <span style="color:var(--primary-red)">(${esc(match.formation || 'الخطة غير محددة')})</span></h3>
                     <div style="background:linear-gradient(180deg,#218653,#12633d);border:3px solid #e9f5ee;border-radius:16px;padding:14px 8px;position:relative;overflow:hidden">
                         <div style="position:absolute;inset:8px;border:1px solid rgba(255,255,255,.55);border-radius:9px;pointer-events:none"></div>
                         <div style="position:absolute;left:0;right:0;top:50%;border-top:1px solid rgba(255,255,255,.55)"></div>
                         <div style="position:absolute;width:70px;height:70px;border:1px solid rgba(255,255,255,.55);border-radius:50%;left:calc(50% - 35px);top:calc(50% - 35px)"></div>
                         <div style="position:relative;display:flex;flex-direction:column;gap:16px;align-items:center">
-                            ${playersByLine.slice().reverse().map((players,index)=>players.length?`<div style="width:100%;display:flex;justify-content:space-evenly;align-items:center;gap:5px;flex-wrap:wrap">${players.map(player=>`<div style="width:64px;text-align:center;color:#fff;z-index:1"><div style="width:43px;height:43px;margin:auto;border-radius:50%;border:2px solid #fff;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center">${safeImage(player.img)?`<img src="${esc(safeImage(player.img))}" alt="" style="width:100%;height:100%;object-fit:cover">`:'<i class="fas fa-user" style="color:#777"></i>'}</div><b style="display:block;font-size:11px;background:#fff;color:#c51e2b;border-radius:12px;width:23px;margin:-5px auto 2px;position:relative">${esc(player.num || '—')}</b><span style="display:block;font-size:9px;line-height:1.35;text-shadow:0 1px 2px #12452e">${esc(player.name)}</span></div>`).join('')}</div>`:'').join('')}
+                            ${playersByLine.slice().reverse().map((players,index)=>players.length?`<div style="width:100%;display:flex;justify-content:space-evenly;align-items:center;gap:5px;flex-wrap:wrap">${players.map(player=>`<div style="width:64px;text-align:center;color:#fff;z-index:1"><div style="width:43px;height:43px;margin:auto;border-radius:50%;border:2px solid #fff;background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center">${safeImage(player.img)?`<img src="${esc(safeImage(player.img))}" alt="" style="width:100%;height:100%;object-fit:cover">`:'<i class="fas fa-user" style="color:#777"></i>'}</div><b style="display:block;font-size:11px;background:#fff;color:#1e913e;border-radius:12px;width:23px;margin:-5px auto 2px;position:relative">${esc(player.num || '—')}</b><span style="display:block;font-size:9px;line-height:1.35;text-shadow:0 1px 2px #12452e">${esc(player.name)}</span></div>`).join('')}</div>`:'').join('')}
                         </div>
                     </div>
                 </section>` : '<div style="padding:16px;border:1px dashed #ddd;border-radius:12px;text-align:center;color:#777;margin:14px 0">لم تعتمد الإدارة تشكيلة هذه المباراة بعد.</div>';
             body.innerHTML = `
-                <div style="background:linear-gradient(135deg,#b91625,#e52c38);color:#fff;border-radius:16px;padding:18px 12px;text-align:center">
-                    <div style="font-size:12px;font-weight:800;opacity:.9;margin-bottom:12px">${esc(match.round || 'مباراة نادي شعب حضرموت')}</div>
+                <div style="background:linear-gradient(135deg,#178837,#1fb349);color:#fff;border-radius:16px;padding:18px 12px;text-align:center">
+                    <div style="font-size:12px;font-weight:800;opacity:.9;margin-bottom:12px">${esc(match.round || 'مباراة نادي المكلا الرياضي')}</div>
                     <div style="display:flex;align-items:center;justify-content:space-around;gap:8px">
-                        <div style="flex:1"><img src="${esc(clubLogo)}" alt="" style="width:55px;height:55px;object-fit:contain;background:#fff;border-radius:50%;padding:5px"><b style="display:block;font-size:12px;margin-top:7px">${esc(clubTeam || 'شعب حضرموت')}</b></div>
+                        <div style="flex:1"><img src="${esc(clubLogo)}" alt="" style="width:55px;height:55px;object-fit:contain;background:#fff;border-radius:50%;padding:5px"><b style="display:block;font-size:12px;margin-top:7px">${esc(clubTeam || 'نادي المكلا')}</b></div>
                         <strong style="font-size:19px">VS</strong>
                         <div style="flex:1"><img src="${esc(opponentLogo)}" alt="" onerror="this.style.display='none'" style="width:55px;height:55px;object-fit:contain;background:#fff;border-radius:50%;padding:5px"><b style="display:block;font-size:12px;margin-top:7px">${esc(opponentTeam || match.opponent || 'المنافس')}</b></div>
                     </div>
@@ -1390,7 +1390,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const num = jerseyNumDisplay.textContent;
         playTone(600, 'sine', 0.2);
         fireConfetti();
-        showToast(`تم استلام طلب قميص النوارس باسم: ${name} (#${num}) بنجاح! 👕🎉`);
+        showToast(`تم استلام طلب قميص الأخضر باسم: ${name} (#${num}) بنجاح! 👕🎉`);
     });
 
     // --- 5. Shared photo likes (stored in the club database per fan account) ---
@@ -1681,7 +1681,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <h4>${t.name}</h4>
                     <span class="transfer-type ${type === 'in' ? 'trans-in' : type === 'out' ? 'trans-out' : 'trans-renew'}">${t.type}</span>
                     <div class="transfer-club-flow">
-                        <span>${t.from ? t.from + ' ➔ ' : ''}${t.to || 'شعب حضرموت'}</span>
+                        <span>${t.from ? t.from + ' ➔ ' : ''}${t.to || 'نادي المكلا'}</span>
                         <span>• ${t.val}</span>
                     </div>
                 </div>
@@ -1813,13 +1813,13 @@ document.addEventListener('DOMContentLoaded', function() {
         if (event.key === 'Escape' && document.getElementById('mediaVideoViewer')?.classList.contains('active')) closeMediaVideo();
     });
 
-    // ذاكرة النوارس مستقلة عن معرض الصور والفيديوهات الحالي.
+    // ذاكرة الأخضر مستقلة عن معرض الصور والفيديوهات الحالي.
     function renderArchiveMedia(type = 'photos') {
         const container = document.getElementById('clubArchiveGallery');
         if (!container) return;
         const list = ARCHIVE_DATA[type] || [];
         if (!list.length) {
-            container.innerHTML = '<div class="empty-state">' + (type === 'photos' ? 'لا توجد صور وذكريات منشورة في ذاكرة النوارس حالياً.' : 'لا توجد فيديوهات منشورة في ذاكرة النوارس حالياً.') + '</div>';
+            container.innerHTML = '<div class="empty-state">' + (type === 'photos' ? 'لا توجد صور وذكريات منشورة في ذاكرة الأخضر حالياً.' : 'لا توجد فيديوهات منشورة في ذاكرة الأخضر حالياً.') + '</div>';
             return;
         }
         container.innerHTML = list.map((item, index) => {
@@ -1878,7 +1878,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const grid = document.getElementById('clubLegendsGrid');
         if (!grid) return;
         if (!CLUB_LEGENDS.length) {
-            grid.innerHTML = '<div class="empty-state">لم تتم إضافة أساطير النادي بعد. ستجد هنا نجوم النوارس الذين صنعوا تاريخ النادي.</div>';
+            grid.innerHTML = '<div class="empty-state">لم تتم إضافة أساطير النادي بعد. ستجد هنا نجوم الأخضر الذين صنعوا تاريخ النادي.</div>';
             return;
         }
         grid.innerHTML = CLUB_LEGENDS.map((legend, index) => {
@@ -1903,7 +1903,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!legend || !hero || !content) return;
         document.getElementById('legendDetailHeading').textContent = legend.name || 'ملف الأسطورة';
         hero.innerHTML = '<div class="legend-detail-photo"><img src="' + legendEscape(legend.image_url || 'images/logo.png') + '" alt="' + legendEscape(legend.name) + '"></div>' +
-            '<div class="legend-detail-title"><span>من ذاكرة النوارس</span><h2>' + legendEscape(legend.name) + '</h2><p>' + legendEscape(legend.role || 'أحد أساطير نادي شعب حضرموت') + '</p></div>';
+            '<div class="legend-detail-title"><span>من ذاكرة الأخضر</span><h2>' + legendEscape(legend.name) + '</h2><p>' + legendEscape(legend.role || 'أحد أساطير نادي المكلا الرياضي') + '</p></div>';
         document.querySelectorAll('[data-legend-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.legendTab === currentLegendTab));
         if (currentLegendTab === 'info') {
             const facts = [
@@ -2042,7 +2042,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const song = ANTHEMS_DATA[currentAnthemIdx];
         const loadToken = ++anthemLoadToken;
         document.getElementById('currentAnthemTitle').textContent = song.title || 'نشيد النادي';
-        document.getElementById('currentAnthemArtist').textContent = song.artist || song.description || 'أناشيد نادي شعب حضرموت';
+        document.getElementById('currentAnthemArtist').textContent = song.artist || song.description || 'أناشيد نادي المكلا الرياضي';
         document.getElementById('totalTimeDisplay').textContent = song.duration || '—:—';
         if (clubAudioPlayer) { clubAudioPlayer.pause(); clubAudioPlayer.onended = null; }
         clubAudioPlayer = null;
@@ -2340,8 +2340,8 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('shareAppBtn')?.addEventListener('click', () => {
         if (navigator.share) {
             navigator.share({
-                title: 'تطبيق نادي شعب حضرموت',
-                text: 'حمّل تطبيق نادي شعب حضرموت الرسمي وتابع كل جديد النوارس!',
+                title: 'تطبيق نادي المكلا الرياضي',
+                text: 'حمّل تطبيق نادي المكلا الرياضي الرسمي وتابع كل جديد الأخضر!',
                 url: window.location.href
             }).catch(() => {});
         } else {
@@ -2351,7 +2351,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.getElementById('rateAppBtn')?.addEventListener('click', () => {
         fireConfetti();
-        showToast('شكراً لدعمك نادي شعب حضرموت ⭐⭐⭐⭐⭐');
+        showToast('شكراً لدعمك نادي المكلا الرياضي ⭐⭐⭐⭐⭐');
     });
 
     function updateClock() {
@@ -2624,7 +2624,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="news-comments-list">
                     ${comments.length ? comments.map(comment => `
                         <div style="display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--border-color)">
-                            <div style="width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:rgba(181,18,27,.09);color:var(--primary-red);display:grid;place-items:center"><i class="fas fa-user"></i></div>
+                            <div style="width:34px;height:34px;flex:0 0 34px;border-radius:50%;background:rgba(0, 97, 40,.09);color:var(--primary-red);display:grid;place-items:center"><i class="fas fa-user"></i></div>
                             <div style="min-width:0;flex:1">
                                 <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
                                     <strong style="font-size:12px;color:var(--text-dark)">${fanEscape(comment.member_name)}</strong>
@@ -2743,17 +2743,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 fanAuthRoot.innerHTML = `<div class="fan-welcome-banner"><div class="fan-banner-pattern"></div><div class="fan-crest"><img src="images/logo.png" alt="شعار النادي"></div><span class="fan-eyebrow">خطوة أخيرة</span><h3>أكمل عضويتك</h3><p>أدخل اسمك الثلاثي ورقم هاتفك للانضمام إلى جمهور النادي</p></div><div class="fan-auth-card"><div class="fan-auth-heading"><h3>بيانات عضو الجمهور</h3><p>بريدك الإلكتروني المستلم من Google محفوظ في حسابك</p></div><div class="fan-form-message" hidden></div><form class="fan-auth-form" data-fan-form="profile" novalidate><label>الاسم الثلاثي</label><div class="fan-input-wrap"><i class="fas fa-user"></i><input name="name" type="text" autocomplete="name" placeholder="الاسم الأول والثاني والثالث" maxlength="80" value="${fanEscape(user.name || '')}" required></div><label>كلمة المرور</label><div class="fan-input-wrap"><i class="fas fa-lock"></i><input name="password" type="password" autocomplete="new-password" minlength="8" placeholder="أنشئ كلمة مرور من 8 أحرف على الأقل" required></div><label>تأكيد كلمة المرور</label><div class="fan-input-wrap"><i class="fas fa-lock"></i><input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" placeholder="أعد كتابة كلمة المرور" required></div><label>رقم الهاتف</label><div class="fan-phone-country-row"><select name="countryCode" aria-label="مفتاح الدولة" class="fan-country-code"><option value="+967" selected>اليمن +967</option><option value="+971">الإمارات +971</option><option value="+968">عُمان +968</option><option value="+974">قطر +974</option><option value="+965">الكويت +965</option><option value="+973">البحرين +973</option><option value="+962">الأردن +962</option><option value="+964">العراق +964</option><option value="+20">مصر +20</option><option value="+249">السودان +249</option><option value="+252">الصومال +252</option><option value="+966">السعودية +966</option><option value="+212">المغرب +212</option><option value="+216">تونس +216</option><option value="+213">الجزائر +213</option><option value="+218">ليبيا +218</option><option value="+90">تركيا +90</option><option value="+91">الهند +91</option><option value="+92">باكستان +92</option><option value="+44">بريطانيا +44</option><option value="+1">أمريكا/كندا +1</option><option value="other">دولة أخرى…</option></select><input name="customCountryCode" type="tel" inputmode="tel" placeholder="مفتاح الدولة" aria-label="مفتاح دولة آخر" hidden><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="أدخل رقم الجوال" required></div><button class="fan-submit-btn" type="submit"><span>حفظ بيانات العضوية</span><i class="fas fa-arrow-left"></i></button></form><button type="button" class="fan-google-back-btn" data-fan-google-back><i class="fas fa-arrow-right"></i> رجوع واختيار حساب Google آخر</button><p class="fan-privacy-note"><i class="fas fa-lock"></i> لا يظهر رقم هاتفك في لوحة صدارة المشجعين.</p></div>`;
                 return;
             }
-            fanAuthRoot.innerHTML = `<div class="fan-welcome-banner"><div class="fan-banner-pattern"></div><div class="fan-crest"><img src="images/logo.png" alt="شعار نادي شعب حضرموت"></div><span class="fan-eyebrow">أهلاً بك بين أهلك</span><h3>جمهور نادي الشعب</h3><p>أنت جزء من مدرج النوارس ❤️</p></div><div class="fan-account-card"><div class="fan-account-avatar"><i class="fas fa-user"></i></div><div class="fan-account-info"><span class="fan-account-label">حساب المشجع</span><h3>${fanEscape(user.name)}</h3><p>${fanEscape(user.email || user.phone || 'عضو جمهور شعباوي')}</p><small>رقم العضوية #${fanEscape(user.id)}</small></div><span class="fan-verified"><i class="fas fa-check"></i></span></div><div class="fan-member-note"><i class="fas fa-heart"></i><span>يسعدنا انضمامك إلى جمهور نادي شعب حضرموت. حسابك محفوظ ويمكنك العودة إليه في أي وقت.</span></div><button type="button" class="fan-logout-btn" data-fan-logout><i class="fas fa-right-from-bracket"></i> تسجيل الخروج</button>`;
+            fanAuthRoot.innerHTML = `<div class="fan-welcome-banner"><div class="fan-banner-pattern"></div><div class="fan-crest"><img src="images/logo.png" alt="شعار نادي المكلا الرياضي"></div><span class="fan-eyebrow">أهلاً بك بين أهلك</span><h3>جمهور نادي المكلا</h3><p>أنت جزء من مدرج الأخضر ❤️</p></div><div class="fan-account-card"><div class="fan-account-avatar"><i class="fas fa-user"></i></div><div class="fan-account-info"><span class="fan-account-label">حساب المشجع</span><h3>${fanEscape(user.name)}</h3><p>${fanEscape(user.email || user.phone || 'عضو جمهور شعباوي')}</p><small>رقم العضوية #${fanEscape(user.id)}</small></div><span class="fan-verified"><i class="fas fa-check"></i></span></div><div class="fan-member-note"><i class="fas fa-heart"></i><span>يسعدنا انضمامك إلى جمهور نادي المكلا الرياضي. حسابك محفوظ ويمكنك العودة إليه في أي وقت.</span></div><button type="button" class="fan-logout-btn" data-fan-logout><i class="fas fa-right-from-bracket"></i> تسجيل الخروج</button>`;
             return;
         }
         const isRegister = fanAuthMode === 'register';
         const isForgot = fanAuthMode === 'forgot';
         const isLink = fanAuthMode === 'link';
         if (isForgot) {
-            fanAuthRoot.innerHTML = `<div class="fan-welcome-banner"><div class="fan-banner-pattern"></div><div class="fan-crest"><img src="images/logo.png" alt="شعار نادي شعب حضرموت"></div><span class="fan-eyebrow">حسابك محفوظ معنا</span><h3>استعادة كلمة المرور</h3><p>رمز التحقق سيصل إلى بريدك المسجل بعد ربط خدمة بريد النادي</p></div><div class="fan-auth-card"><div class="fan-auth-heading"><h3>نسيت كلمة المرور؟</h3><p>الواجهة جاهزة، لكن الإرسال غير مفعّل حالياً</p></div><div class="fan-recovery-steps"><span class="active">1. البريد الإلكتروني</span><span>2. رمز من 6 أرقام</span><span>3. كلمة مرور جديدة</span></div><label>البريد الإلكتروني المسجل</label><div class="fan-input-wrap"><i class="fas fa-envelope"></i><input type="email" autocomplete="email" placeholder="name@example.com" disabled></div><div class="fan-recovery-notice"><i class="fas fa-info-circle"></i><span>سيتم تفعيل إرسال رمز التحقق بعد شراء نطاق النادي وربط خدمة البريد. لن يتم إرسال رمز وهمي أو إظهار رسالة إرسال قبل تفعيل الخدمة.</span></div><button type="button" class="fan-submit-btn" disabled><span>سيتم التفعيل لاحقاً</span><i class="fas fa-lock"></i></button><button type="button" class="fan-text-link" data-fan-mode="login">العودة إلى تسجيل الدخول</button></div>`;
+            fanAuthRoot.innerHTML = `<div class="fan-welcome-banner"><div class="fan-banner-pattern"></div><div class="fan-crest"><img src="images/logo.png" alt="شعار نادي المكلا الرياضي"></div><span class="fan-eyebrow">حسابك محفوظ معنا</span><h3>استعادة كلمة المرور</h3><p>رمز التحقق سيصل إلى بريدك المسجل بعد ربط خدمة بريد النادي</p></div><div class="fan-auth-card"><div class="fan-auth-heading"><h3>نسيت كلمة المرور؟</h3><p>الواجهة جاهزة، لكن الإرسال غير مفعّل حالياً</p></div><div class="fan-recovery-steps"><span class="active">1. البريد الإلكتروني</span><span>2. رمز من 6 أرقام</span><span>3. كلمة مرور جديدة</span></div><label>البريد الإلكتروني المسجل</label><div class="fan-input-wrap"><i class="fas fa-envelope"></i><input type="email" autocomplete="email" placeholder="name@example.com" disabled></div><div class="fan-recovery-notice"><i class="fas fa-info-circle"></i><span>سيتم تفعيل إرسال رمز التحقق بعد شراء نطاق النادي وربط خدمة البريد. لن يتم إرسال رمز وهمي أو إظهار رسالة إرسال قبل تفعيل الخدمة.</span></div><button type="button" class="fan-submit-btn" disabled><span>سيتم التفعيل لاحقاً</span><i class="fas fa-lock"></i></button><button type="button" class="fan-text-link" data-fan-mode="login">العودة إلى تسجيل الدخول</button></div>`;
             return;
         }
-        fanAuthRoot.innerHTML = `<div class="fan-welcome-banner"><div class="fan-banner-pattern"></div><div class="fan-crest"><img src="images/logo.png" alt="شعار نادي شعب حضرموت"></div><span class="fan-eyebrow">مدرج واحد.. قلب واحد</span><h3>جمهور نادي الشعب</h3><p>انضم إلى عائلة النوارس وكن قريباً من ناديك</p><div class="fan-banner-pills"><span><i class="fas fa-shield-heart"></i> روح الانتماء</span><span><i class="fas fa-users"></i> عائلة واحدة</span></div></div><div class="fan-auth-card"><div class="fan-auth-heading"><h3>${isRegister ? 'إنشاء حساب مشجع جديد' : isLink ? 'ربط بريد بحسابك السابق' : 'مرحباً بعودتك'}</h3><p>${isRegister ? 'سجل بياناتك وانضم إلى جمهور النوارس' : isLink ? 'أدخل بيانات حسابك القديم لإضافة بريد دون إنشاء حساب جديد' : 'سجل دخولك إلى حساب جمهور نادي الشعب'}</p></div><div class="fan-auth-tabs"><button type="button" data-fan-mode="login" class="${!isRegister && !isLink ? 'active' : ''}">تسجيل الدخول</button><button type="button" data-fan-mode="register" class="${isRegister ? 'active' : ''}">حساب جديد</button></div><div class="fan-form-message" hidden></div><form class="fan-auth-form" data-fan-form="${isRegister ? 'register' : isLink ? 'link' : 'login'}" novalidate>${isRegister ? '<label>الاسم الثلاثي</label><div class="fan-input-wrap"><i class="fas fa-user"></i><input name="name" type="text" autocomplete="name" placeholder="اكتب اسمك الثلاثي" maxlength="80" required></div>' : ''}<label>البريد الإلكتروني</label><div class="fan-input-wrap"><i class="fas fa-envelope"></i><input name="email" type="email" autocomplete="email" placeholder="name@example.com" maxlength="254" required></div>${isRegister || isLink ? '<label>رقم الهاتف</label><div class="fan-phone-country-row"><select name="countryCode" aria-label="مفتاح الدولة" class="fan-country-code"><option value="+967" selected>اليمن +967</option><option value="+966">السعودية +966</option><option value="+971">الإمارات +971</option><option value="+968">عُمان +968</option><option value="+974">قطر +974</option><option value="+965">الكويت +965</option><option value="+973">البحرين +973</option><option value="+962">الأردن +962</option><option value="+964">العراق +964</option><option value="+20">مصر +20</option><option value="+249">السودان +249</option><option value="+252">الصومال +252</option><option value="+212">المغرب +212</option><option value="+216">تونس +216</option><option value="+213">الجزائر +213</option><option value="+218">ليبيا +218</option><option value="+90">تركيا +90</option><option value="+91">الهند +91</option><option value="+92">باكستان +92</option><option value="+44">بريطانيا +44</option><option value="+1">أمريكا/كندا +1</option><option value="other">دولة أخرى…</option></select><input name="customCountryCode" type="tel" inputmode="tel" placeholder="مفتاح الدولة" aria-label="مفتاح دولة آخر" hidden><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="أدخل رقم الجوال" required></div>' : ''}${isLink ? '<label>كلمة المرور الحالية للحساب القديم</label><div class="fan-input-wrap"><i class="fas fa-lock"></i><input name="password" type="password" autocomplete="current-password" placeholder="كلمة المرور الحالية" required></div>' : '<label>كلمة المرور</label><div class="fan-input-wrap"><i class="fas fa-lock"></i><input name="password" type="password" autocomplete="' + (isRegister ? 'new-password' : 'current-password') + '" placeholder="' + (isRegister ? '8 أحرف على الأقل' : 'أدخل كلمة المرور') + '" minlength="8" required></div>'}${isRegister ? '<label>تأكيد كلمة المرور</label><div class="fan-input-wrap"><i class="fas fa-lock"></i><input name="confirmPassword" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور" minlength="8" required></div>' : ''}<button class="fan-submit-btn" type="submit"><span>${isRegister ? 'إنشاء حسابي' : isLink ? 'ربط البريد بالحساب' : 'تسجيل الدخول'}</span><i class="fas fa-arrow-left"></i></button></form>${!isRegister && !isLink ? '<button type="button" class="fan-text-link" data-fan-mode="forgot">نسيت كلمة المرور؟</button><button type="button" class="fan-text-link" data-fan-mode="link">لدي حساب سابق وأريد ربط بريدي الإلكتروني</button>' : isLink ? '<p class="fan-privacy-note">يتم التحقق من رقم هاتفك وكلمة مرورك الحالية قبل ربط البريد. لن يُنشأ حساب جديد.</p><button type="button" class="fan-text-link" data-fan-mode="login">العودة لتسجيل الدخول</button>' : ''}<div class="fan-auth-divider"><span>أو تابع باستخدام</span></div><div class="fan-google-area"><div id="fanGoogleButton"></div>${fanGoogleClientId ? '' : '<button type="button" class="fan-google-disabled" disabled><span class="fan-google-g">G</span> المتابعة باستخدام Google</button><p class="fan-google-note">سيتم تفعيل تسجيل Google بعد ربط حساب النادي بخدمة Google.</p>'}</div><p class="fan-privacy-note"><i class="fas fa-lock"></i> بياناتك تستخدم لإنشاء حساب جمهور آمن، ولا تظهر للزوار الآخرين.</p></div>`;
+        fanAuthRoot.innerHTML = `<div class="fan-welcome-banner"><div class="fan-banner-pattern"></div><div class="fan-crest"><img src="images/logo.png" alt="شعار نادي المكلا الرياضي"></div><span class="fan-eyebrow">مدرج واحد.. قلب واحد</span><h3>جمهور نادي المكلا</h3><p>انضم إلى عائلة الأخضر وكن قريباً من ناديك</p><div class="fan-banner-pills"><span><i class="fas fa-shield-heart"></i> روح الانتماء</span><span><i class="fas fa-users"></i> عائلة واحدة</span></div></div><div class="fan-auth-card"><div class="fan-auth-heading"><h3>${isRegister ? 'إنشاء حساب مشجع جديد' : isLink ? 'ربط بريد بحسابك السابق' : 'مرحباً بعودتك'}</h3><p>${isRegister ? 'سجل بياناتك وانضم إلى جمهور الأخضر' : isLink ? 'أدخل بيانات حسابك القديم لإضافة بريد دون إنشاء حساب جديد' : 'سجل دخولك إلى حساب جمهور نادي المكلا'}</p></div><div class="fan-auth-tabs"><button type="button" data-fan-mode="login" class="${!isRegister && !isLink ? 'active' : ''}">تسجيل الدخول</button><button type="button" data-fan-mode="register" class="${isRegister ? 'active' : ''}">حساب جديد</button></div><div class="fan-form-message" hidden></div><form class="fan-auth-form" data-fan-form="${isRegister ? 'register' : isLink ? 'link' : 'login'}" novalidate>${isRegister ? '<label>الاسم الثلاثي</label><div class="fan-input-wrap"><i class="fas fa-user"></i><input name="name" type="text" autocomplete="name" placeholder="اكتب اسمك الثلاثي" maxlength="80" required></div>' : ''}<label>البريد الإلكتروني</label><div class="fan-input-wrap"><i class="fas fa-envelope"></i><input name="email" type="email" autocomplete="email" placeholder="name@example.com" maxlength="254" required></div>${isRegister || isLink ? '<label>رقم الهاتف</label><div class="fan-phone-country-row"><select name="countryCode" aria-label="مفتاح الدولة" class="fan-country-code"><option value="+967" selected>اليمن +967</option><option value="+966">السعودية +966</option><option value="+971">الإمارات +971</option><option value="+968">عُمان +968</option><option value="+974">قطر +974</option><option value="+965">الكويت +965</option><option value="+973">البحرين +973</option><option value="+962">الأردن +962</option><option value="+964">العراق +964</option><option value="+20">مصر +20</option><option value="+249">السودان +249</option><option value="+252">الصومال +252</option><option value="+212">المغرب +212</option><option value="+216">تونس +216</option><option value="+213">الجزائر +213</option><option value="+218">ليبيا +218</option><option value="+90">تركيا +90</option><option value="+91">الهند +91</option><option value="+92">باكستان +92</option><option value="+44">بريطانيا +44</option><option value="+1">أمريكا/كندا +1</option><option value="other">دولة أخرى…</option></select><input name="customCountryCode" type="tel" inputmode="tel" placeholder="مفتاح الدولة" aria-label="مفتاح دولة آخر" hidden><input name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="أدخل رقم الجوال" required></div>' : ''}${isLink ? '<label>كلمة المرور الحالية للحساب القديم</label><div class="fan-input-wrap"><i class="fas fa-lock"></i><input name="password" type="password" autocomplete="current-password" placeholder="كلمة المرور الحالية" required></div>' : '<label>كلمة المرور</label><div class="fan-input-wrap"><i class="fas fa-lock"></i><input name="password" type="password" autocomplete="' + (isRegister ? 'new-password' : 'current-password') + '" placeholder="' + (isRegister ? '8 أحرف على الأقل' : 'أدخل كلمة المرور') + '" minlength="8" required></div>'}${isRegister ? '<label>تأكيد كلمة المرور</label><div class="fan-input-wrap"><i class="fas fa-lock"></i><input name="confirmPassword" type="password" autocomplete="new-password" placeholder="أعد كتابة كلمة المرور" minlength="8" required></div>' : ''}<button class="fan-submit-btn" type="submit"><span>${isRegister ? 'إنشاء حسابي' : isLink ? 'ربط البريد بالحساب' : 'تسجيل الدخول'}</span><i class="fas fa-arrow-left"></i></button></form>${!isRegister && !isLink ? '<button type="button" class="fan-text-link" data-fan-mode="forgot">نسيت كلمة المرور؟</button><button type="button" class="fan-text-link" data-fan-mode="link">لدي حساب سابق وأريد ربط بريدي الإلكتروني</button>' : isLink ? '<p class="fan-privacy-note">يتم التحقق من رقم هاتفك وكلمة مرورك الحالية قبل ربط البريد. لن يُنشأ حساب جديد.</p><button type="button" class="fan-text-link" data-fan-mode="login">العودة لتسجيل الدخول</button>' : ''}<div class="fan-auth-divider"><span>أو تابع باستخدام</span></div><div class="fan-google-area"><div id="fanGoogleButton"></div>${fanGoogleClientId ? '' : '<button type="button" class="fan-google-disabled" disabled><span class="fan-google-g">G</span> المتابعة باستخدام Google</button><p class="fan-google-note">سيتم تفعيل تسجيل Google بعد ربط حساب النادي بخدمة Google.</p>'}</div><p class="fan-privacy-note"><i class="fas fa-lock"></i> بياناتك تستخدم لإنشاء حساب جمهور آمن، ولا تظهر للزوار الآخرين.</p></div>`;
         if (fanGoogleClientId && !isLink) renderFanGoogleButton();
     }
 
@@ -2961,7 +2961,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         button.classList.toggle('selected', button.getAttribute('data-fan-predict') === selected);
                     });
                     const status = card.querySelector('.fan-prediction-status');
-                    if (status) status.textContent = selected ? 'توقعك الحالي: ' + ({win:'فوز شعب حضرموت',draw:'تعادل',loss:'خسارة شعب حضرموت'}[selected]) + ' — يمكنك تعديله قبل بداية المباراة.' : 'اختر توقعك قبل بداية المباراة';
+                    if (status) status.textContent = selected ? 'توقعك الحالي: ' + ({win:'فوز نادي المكلا',draw:'تعادل',loss:'خسارة نادي المكلا'}[selected]) + ' — يمكنك تعديله قبل بداية المباراة.' : 'اختر توقعك قبل بداية المباراة';
                 } catch (e) {}
             }));
         } catch (error) {
@@ -2976,15 +2976,15 @@ document.addEventListener('DOMContentLoaded', function() {
     function showFanPredictionGate(matchId, choice) {
         pendingFanPrediction = { matchId, choice };
         closeFanPredictionGate();
-        const labels = { win:'فوز شعب حضرموت', draw:'تعادل', loss:'فوز الفريق المنافس' };
+        const labels = { win:'فوز نادي المكلا', draw:'تعادل', loss:'فوز الفريق المنافس' };
         const overlay = document.createElement('div');
         overlay.id = 'fanPredictionGate';
         overlay.className = 'fan-prediction-gate';
         overlay.innerHTML = `
             <section class="fan-prediction-gate-card" role="dialog" aria-modal="true" aria-labelledby="fanPredictionGateTitle">
                 <button type="button" class="fan-prediction-gate-close" data-fan-gate-close aria-label="إغلاق"><i class="fas fa-times"></i></button>
-                <div class="fan-prediction-gate-crest"><img src="images/logo.png" alt="شعار نادي شعب حضرموت"></div>
-                <span class="fan-prediction-gate-kicker">كن جزءاً من مدرج النوارس</span>
+                <div class="fan-prediction-gate-crest"><img src="images/logo.png" alt="شعار نادي المكلا الرياضي"></div>
+                <span class="fan-prediction-gate-kicker">كن جزءاً من مدرج الأخضر</span>
                 <h3 id="fanPredictionGateTitle">توقعك يهمنا!</h3>
                 <p>للمشاركة في توقعات المباريات ومنافسة الجمهور، أنشئ حساباً مجانياً أو سجّل الدخول أولاً.</p>
                 <div class="fan-prediction-gate-choice"><i class="fas fa-bullseye"></i><span>اختيارك: <strong>${labels[choice] || 'توقع المباراة'}</strong></span></div>
@@ -3125,7 +3125,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const payload = await clubGet('/api/live');
             if (sequence !== liveLoadSequence) return;
             const stream = payload.stream || {};
-            title.textContent = stream.title || 'البث المباشر لنادي شعب حضرموت';
+            title.textContent = stream.title || 'البث المباشر لنادي المكلا الرياضي';
             const enabled = stream.enabled === true || Number(stream.enabled) === 1;
             const url = String(stream.stream_url || '').trim();
             const type = String(stream.stream_type || '').toLowerCase();
@@ -3137,7 +3137,7 @@ document.addEventListener('DOMContentLoaded', function() {
             if (type === 'youtube') {
                 const embed = youtubeEmbedUrl(url);
                 if (!embed) throw new Error('رابط يوتيوب غير صالح؛ راجع الرابط في لوحة التحكم.');
-                player.innerHTML = '<iframe title="البث المباشر لنادي شعب حضرموت" src="' + clubEscape(embed) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+                player.innerHTML = '<iframe title="البث المباشر لنادي المكلا الرياضي" src="' + clubEscape(embed) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
                 message.textContent = 'اضغط تشغيل داخل مشغل يوتيوب لمشاهدة البث.';
                 return;
             }
@@ -3210,7 +3210,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     title: item.title || '', date: clubDate(rawDate),
                     cat: MANAGED_SECTION_TITLES[key] || 'رياضة',
                     readTime: 'خبر من القسم الرياضي',
-                    author: 'المركز الإعلامي لنادي شعب حضرموت',
+                    author: 'المركز الإعلامي لنادي المكلا الرياضي',
                     img: item.image_url || '', content: item.content || '', images: gallery,
                     sortTime: Number.isFinite(parsedDate) ? parsedDate : 0
                 });
@@ -3293,7 +3293,7 @@ document.addEventListener('DOMContentLoaded', function() {
         NEWS_ALL = rows.map(item => ({
             id: Number(item.id), title: item.title || '', date: clubDate(item.created_at),
             cat: 'أخبار النادي', readTime: 'خبر من المركز الإعلامي',
-            author: 'المركز الإعلامي لنادي شعب حضرموت',
+            author: 'المركز الإعلامي لنادي المكلا الرياضي',
             img: item.image_url || '',
             content: item.content || '', images: Array.isArray(item.images) ? item.images.map(image => typeof image === 'string' ? image : image?.url).filter(Boolean) : [],
             sortTime: item.created_at ? new Date(item.created_at).getTime() || 0 : 0
@@ -3331,7 +3331,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 saves:Number(item.saves) || 0, goals:Number(item.goals) || 0,
                 assists:Number(item.assists) || 0, tackles:Number(item.tackles) || 0,
                 readiness:Number.isFinite(Number(item.readiness)) ? Number(item.readiness) : 90,
-                cheers:0, bio:item.bio || 'لاعب في صفوف نادي شعب حضرموت.',
+                cheers:0, bio:item.bio || 'لاعب في صفوف نادي المكلا الرياضي.',
                 img:item.image_url || ''
             });
         });
@@ -3421,8 +3421,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const upcoming = [], results = [];
         rows.forEach(item => {
             const homeClub = Number(item.is_home) !== 0;
-            const home = homeClub ? 'شعب حضرموت' : (item.opponent || 'المنافس');
-            const away = homeClub ? (item.opponent || 'المنافس') : 'شعب حضرموت';
+            const home = homeClub ? 'نادي المكلا' : (item.opponent || 'المنافس');
+            const away = homeClub ? (item.opponent || 'المنافس') : 'نادي المكلا';
             const clubScore = item.home_score == null ? null : Number(item.home_score);
             const opponentScore = item.away_score == null ? null : Number(item.away_score);
             const score = clubScore == null || opponentScore == null ? '—' :
@@ -3466,7 +3466,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         <span class="team-name">${safeText(name)}</span>
                     </div>`;
                 };
-                const clubName = 'شعب حضرموت';
+                const clubName = 'نادي المكلا';
                 const opponentName = match.opponent || 'المنافس';
                 const clubLogo = match.isHome ? match.homeLogo : match.opponentLogo;
                 const opponentLogo = match.isHome ? match.opponentLogo : match.homeLogo;
@@ -3494,7 +3494,7 @@ document.addEventListener('DOMContentLoaded', function() {
             rank:index+1, team:item.team_name || '', logo:(item.logo_url||''), played:Number(item.played||0),
             won:Number(item.wins||0), draw:Number(item.draws||0), lost:Number(item.losses||0),
             diff:(Number(item.goals_for||0)-Number(item.goals_against||0)) > 0 ? '+'+(Number(item.goals_for||0)-Number(item.goals_against||0)) : String(Number(item.goals_for||0)-Number(item.goals_against||0)),
-            points:Number(item.points||0), isShaab:(item.team_name||'').includes('شعب حضرموت')
+            points:Number(item.points||0), isShaab:/المكلا|شعب حضرموت/.test(item.team_name||'')
         }));
         renderStandings();
         const empty=document.getElementById('tournamentEmpty');
@@ -3556,7 +3556,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const direction = item.direction === 'outgoing' ? 'out' : 'in';
             mapped[direction].push({
                 name:item.player_name || '', from:item.from_club || '',
-                to:item.to_club || 'شعب حضرموت', role:item.details || '',
+                to:item.to_club || 'نادي المكلا', role:item.details || '',
                 date:clubDate(item.transfer_date), type:item.transfer_type === 'loan' ? 'إعارة' : 'انتقال نهائي',
                 val:item.details || '', img:item.image_url || ''
             });
@@ -3604,7 +3604,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function applyClubAnthems(rows) {
         if (!Array.isArray(rows)) rows = [];
         ANTHEMS_DATA = rows.map(item => ({
-            id:Number(item.id), title:item.title || '', artist:item.description || 'أناشيد نادي شعب حضرموت',
+            id:Number(item.id), title:item.title || '', artist:item.description || 'أناشيد نادي المكلا الرياضي',
             description:item.description || '', audio_url:item.audio_url || '', duration:'—:—', progress:0
         }));
         currentAnthemIdx = 0;
@@ -3749,7 +3749,7 @@ document.addEventListener('DOMContentLoaded', function() {
             '<div style="display:flex;align-items:center;gap:8px;margin-bottom:9px"><span class="slide-category" style="font-size:10px;margin:0">تنبيه حصري</span><span style="font-size:11px;color:var(--text-light)"><i class="far fa-clock"></i> ' + clubEscape(clubDate(item.created_at)) + '</span></div>' +
             '<h3 style="font-size:17px;font-weight:900;line-height:1.6;margin-bottom:12px;color:var(--text-dark)">' + title + '</h3>' +
             '<div style="font-size:13px;line-height:2;color:var(--text-dark);white-space:pre-line">' + content + '</div>' + galleryMarkup +
-            '<div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-light)">إدارة نادي شعب حضرموت الرياضي</div>';
+            '<div style="margin-top:20px;padding-top:14px;border-top:1px solid var(--border-color);font-size:11px;color:var(--text-light)">إدارة نادي المكلا الرياضي</div>';
         window.__activeNewsArticle = { title: item.title || '', content: details.content || item.body || '', images };
         body.scrollTop = 0; sheet.scrollTop = 0;
         if (!overlay.classList.contains('active')) history.pushState({ ...(history.state || {}), appPage: currentAppPage, newsArticle: true }, '', location.href);
@@ -3926,7 +3926,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function votePageMarkup(data){
         const active=data.status==='open'&&Date.parse(data.closesAt)>Date.now(),voted=!!data.myVote,results=data.status==='closed'||voted;
         const winnerIds=new Set((data.winner||[]).map(x=>Number(x.id)));
-        const base='<div class="match-vote-fixture"><div><img src="'+voteImage(data.home_logo_url)+'" alt="" onerror="this.onerror=null;this.src=\'images/logo.png\'">شعب حضرموت</div><b>×</b><div><img src="'+voteImage(data.opponent_logo_url)+'" alt="" onerror="this.onerror=null;this.src=\'images/logo.png\'">'+clubEscape(data.opponent||'الفريق المنافس')+'</div></div>';
+        const base='<div class="match-vote-fixture"><div><img src="'+voteImage(data.home_logo_url)+'" alt="" onerror="this.onerror=null;this.src=\'images/logo.png\'">نادي المكلا</div><b>×</b><div><img src="'+voteImage(data.opponent_logo_url)+'" alt="" onerror="this.onerror=null;this.src=\'images/logo.png\'">'+clubEscape(data.opponent||'الفريق المنافس')+'</div></div>';
         const heading=results?(data.status==='closed'?'النتائج النهائية':'تم تسجيل صوتك بنجاح'):active?'اختر نجم المباراة':'التصويت غير متاح حالياً';
         return base+'<h3>'+heading+'</h3>'+data.players.map(p=>{
             const id=Number(p.id),chosen=selectedVotePlayer===id,percent=votePct(p.votes,data.totalVotes);

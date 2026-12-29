@@ -1,9 +1,9 @@
-// Shaab Hadramout Service Worker
+// Al Mukalla Service Worker
 self.addEventListener('push', event => {
   event.waitUntil((async () => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch { data = {body:event.data?.text() || ''}; }
-    await self.registration.showNotification(data.title || 'نادي شعب حضرموت', {
+    await self.registration.showNotification(data.title || 'نادي المكلا الرياضي', {
       body: data.body || 'لديك تحديث جديد من النادي', icon: 'images/icon-192.png', badge: 'images/icon-192.png',
       dir: 'rtl', lang: 'ar', data: {url: data.url || './'}
     });
@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v45-match-vote-headerless';
+const CACHE_NAME = 'shaab-hadramout-v46-almukalla-brand';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -30,9 +30,9 @@ const ICON_ASSETS = [
 const ASSETS = [
   'index.html',
   'css/style.css',
-  'css/style.css?v=match-vote-calm-2',
+  'css/style.css?v=almukalla-brand-1',
   'js/app.js',
-  'css/madraj.css?v=madraj-live-1',
+  'css/madraj.css?v=almukalla-brand-1',
   'js/photo-lossless.js?v=1',
   'js/madraj-common.js?v=photo-1',
   'js/madraj-cache.js?v=photo-1',
@@ -181,3 +181,4 @@ self.addEventListener('fetch', (event) => {
     })());
   }
 });
+

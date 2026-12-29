@@ -1,11 +1,11 @@
 {
-  "name": "نادي شعب حضرموت",
-  "short_name": "شعب حضرموت",
-  "description": "التطبيق الرسمي لنادي شعب حضرموت الرياضي الثقافي بالمكلا",
+  "name": "نادي المكلا الرياضي",
+  "short_name": "نادي المكلا",
+  "description": "التطبيق الرسمي لنادي المكلا الرياضي",
   "start_url": "index.html",
   "display": "standalone",
-  "background_color": "#8B1A2B",
-  "theme_color": "#C41E3A",
+  "background_color": "#004b20",
+  "theme_color": "#087b36",
   "orientation": "portrait",
   "icons": [
     {
@@ -20,3 +20,4 @@
     }
   ]
 }
+

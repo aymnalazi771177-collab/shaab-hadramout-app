@@ -5,7 +5,7 @@
     <application
         android:enableOnBackInvokedCallback="true"
         android:allowBackup="true"
-        android:label="نادي شعب حضرموت"
+        android:label="نادي المكلا الرياضي"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"

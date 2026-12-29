@@ -30,7 +30,7 @@ async function refresh(){
  }
 }
 function heading(){
- return `<div class="mj-heading"><h3>إدارة مدرج النوارس</h3><div class="mj-tools"><button class="mj-go" data-act="new">＋ ألبوم جديد</button><button data-act="refresh">تحديث</button></div></div>`;
+ return `<div class="mj-heading"><h3>إدارة مدرج الأخضر</h3><div class="mj-tools"><button class="mj-go" data-act="new">＋ ألبوم جديد</button><button data-act="refresh">تحديث</button></div></div>`;
 }
 function draw(){
  const tabs={all:'الكل',pending:'بانتظار المراجعة',club:'عدسة النادي',published:'المنشورة',hidden:'المخفية',rejected:'المرفوضة'};
@@ -110,3 +110,4 @@ async function click(e){
 root.addEventListener('click',e=>click(e).catch(err=>alert(err.message)));
 window.MadrajAdmin={open,leave};
 })();
+

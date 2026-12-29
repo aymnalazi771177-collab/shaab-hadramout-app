@@ -63,8 +63,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().requestFeature(android.view.Window.FEATURE_NO_TITLE);
-        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.rgb(181, 18, 27)));
-        getWindow().setStatusBarColor(Color.rgb(181, 18, 27));
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.rgb(0, 97, 40)));
+        getWindow().setStatusBarColor(Color.rgb(0, 97, 40));
         getWindow().setNavigationBarColor(Color.BLACK);
 
         ClubFirebaseMessagingService.createNotificationChannel(this);
@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
                 }
             );
         }
-        webView.setBackgroundColor(Color.rgb(181, 18, 27));
+        webView.setBackgroundColor(Color.rgb(0, 97, 40));
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -292,7 +292,7 @@ public class MainActivity extends Activity {
             if (!Uri.parse(url).getLastPathSegment().matches("[0-9a-f-]{36}")) return;
             runOnUiThread(() -> {
                 Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain");
-                send.putExtra(Intent.EXTRA_TEXT, "مدرج النوارس • نادي شعب حضرموت\n" + url);
+                send.putExtra(Intent.EXTRA_TEXT, "مدرج الأخضر • نادي المكلا الرياضي\n" + url);
                 try { startActivity(Intent.createChooser(send, "مشاركة الصورة")); }
                 catch (android.content.ActivityNotFoundException ignored) { }
             });
@@ -388,3 +388,4 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 }
+

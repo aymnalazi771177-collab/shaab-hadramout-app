@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v47-almukalla-brand';
+const CACHE_NAME = 'shaab-hadramout-v48-almukalla-store';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -49,7 +49,7 @@ self.addEventListener('install', (event) => {
     await cache.addAll(ASSETS);
     // Image requests are served from the media cache, even on a first offline visit.
     const media = await caches.open(MEDIA_CACHE);
-    await media.add('images/fixture-wait.webp');
+    await media.addAll(['images/fixture-wait.webp', 'images/store-jersey.webp?v=almukalla-store-1', 'images/store-scarf.webp?v=almukalla-store-1', 'images/store-cap.webp?v=almukalla-store-1']);
     // A CDN failure must not prevent the app shell from installing.
     await Promise.allSettled(ICON_ASSETS.map(url =>
       cache.add(new Request(url, { mode: 'cors', credentials: 'omit' }))

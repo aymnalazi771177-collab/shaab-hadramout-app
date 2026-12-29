@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-const API="https://shaab-hadramout.pages.dev";
+const API="https://almukalla-club.aimanalazzi.workers.dev";
 const TOKEN_KEY="shaab-admin-token";
 const $=id=>document.getElementById(id);
 const token=()=>sessionStorage.getItem(TOKEN_KEY)||"";

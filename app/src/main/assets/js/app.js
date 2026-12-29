@@ -2342,10 +2342,10 @@ document.addEventListener('DOMContentLoaded', function() {
             navigator.share({
                 title: 'تطبيق نادي المكلا الرياضي',
                 text: 'حمّل تطبيق نادي المكلا الرياضي الرسمي وتابع كل جديد الأخضر!',
-                url: window.location.href
+                url: 'https://almukalla-club.aimanalazzi.workers.dev/'
             }).catch(() => {});
         } else {
-            showToast('تم نسخ رابط التطبيق للمشاركة 📋');
+            navigator.clipboard?.writeText('https://almukalla-club.aimanalazzi.workers.dev/').then(()=>showToast('تم نسخ رابط التطبيق للمشاركة 📋')).catch(()=>showToast('https://almukalla-club.aimanalazzi.workers.dev/'));
         }
     });
 
@@ -2391,7 +2391,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Live Club CMS integration: load every managed section once
     // and preserve the existing app layout and local fallbacks.
     // =========================================================
-    const CLUB_API_BASE = 'https://shaab-hadramout.pages.dev';
+    const CLUB_API_BASE = 'https://almukalla-club.aimanalazzi.workers.dev';
 
     // Optional sponsored banners. Empty or expired slots stay fully collapsed.
     function applyClubAds(data) {

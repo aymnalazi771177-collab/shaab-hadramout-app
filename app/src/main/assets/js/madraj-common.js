@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-const base='https://shaab-madraj.aimanalazzi.workers.dev/v1/madraj/';
+const base='https://almukalla-club.aimanalazzi.workers.dev/v1/madraj/';
 const escape=s=>String(s??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 const status={pending:'قيد المراجعة',published:'تم النشر',hidden:'مخفية',rejected:'لم تُقبل المشاركة'};
 const cover=a=>a.photos.find(p=>p.id===a.cover)||a.photos[0];

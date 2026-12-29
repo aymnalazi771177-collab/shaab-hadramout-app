@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v48-almukalla-store';
+const CACHE_NAME = 'shaab-hadramout-v49-almukalla-link';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -34,10 +34,10 @@ const ASSETS = [
   'js/app.js',
   'css/madraj.css?v=almukalla-brand-1',
   'js/photo-lossless.js?v=1',
-  'js/madraj-common.js?v=photo-1',
+  'js/madraj-common.js?v=almukalla-links-1',
   'js/madraj-cache.js?v=photo-1',
   'js/madraj.js?v=audience-badge-1',
-  'js/app.js?v=almukalla-brand-2',
+  'js/app.js?v=almukalla-links-1',
   'images/logo.png?v=almukalla-brand-2',
   'welcome-voice.mp3?v=almukalla-1',
   'manifest.json'
@@ -94,6 +94,8 @@ self.addEventListener('fetch', (event) => {
 
   // Pick up dashboard and app updates on first visit, with a fallback for the offline app.
   const url = new URL(request.url);
+  // Live API responses must not be cached as static files under the official same-origin URL.
+  if (url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/media/')) return;
   if (url.origin === self.location.origin && request.mode === 'navigate' &&
       (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'))) {
     event.respondWith((async () => {
@@ -116,7 +118,7 @@ self.addEventListener('fetch', (event) => {
     const cachePromise = caches.open(MEDIA_CACHE).catch(() => null);
     const cachedPromise = cachePromise.then(cache => cache?.match(request)).catch(() => null);
     const refresh = Promise.all([cachePromise,cachedPromise]).then(([cache,cached]) => {
-      const immutable = url.hostname === 'shaab-hadramout.pages.dev' &&
+      const immutable = ['shaab-hadramout.pages.dev','almukalla-club.aimanalazzi.workers.dev'].includes(url.hostname) &&
         /^\/api\/media\/[a-f0-9-]{36}\.(jpg|png|webp|gif)$/i.test(url.pathname);
       if (cached && immutable) return null;
       if (cached && Date.now() - (imageRefreshAt.get(request.url) || 0) < 1800000) return null;

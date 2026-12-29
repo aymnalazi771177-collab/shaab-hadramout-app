@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
-        webView.loadUrl("https://shaab-hadramout.pages.dev/assets/index.html?v=madraj-live-1");
+        webView.loadUrl("https://shaab-hadramout.pages.dev/assets/index.html?v=almukalla-brand-2");
         captureNotificationIntent(getIntent());
 
         if (Build.VERSION.SDK_INT >= 33) {

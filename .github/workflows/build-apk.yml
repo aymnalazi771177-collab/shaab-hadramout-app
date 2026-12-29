@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - rebrand/almukalla-review
       - feature/language-switcher-2026-11-27
       - feature/welcome-voice-startup-2026-11-26
     paths:
@@ -61,6 +62,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Shaab-Hadramout-APK
+          name: AlMukalla-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+

@@ -18,7 +18,7 @@ self.addEventListener('notificationclick', event => {
     if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
-const CACHE_NAME = 'shaab-hadramout-v46-almukalla-brand';
+const CACHE_NAME = 'shaab-hadramout-v47-almukalla-brand';
 const MEDIA_CACHE = 'shaab-hadramout-media-v1';
 // Pre-cache Font Awesome and its font files so icons work offline.
 const ICON_ASSETS = [
@@ -37,7 +37,9 @@ const ASSETS = [
   'js/madraj-common.js?v=photo-1',
   'js/madraj-cache.js?v=photo-1',
   'js/madraj.js?v=audience-badge-1',
-  'js/app.js?v=match-vote-calm-2',
+  'js/app.js?v=almukalla-brand-2',
+  'images/logo.png?v=almukalla-brand-2',
+  'welcome-voice.mp3?v=almukalla-1',
   'manifest.json'
 ];
 

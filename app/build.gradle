@@ -17,8 +17,8 @@ android {
         applicationId 'com.shaabclub.app'
         minSdk 23
         targetSdk 35
-        versionCode 3
-        versionName '1.0.2'
+        versionCode 4
+        versionName '1.0.3'
     }
 
     if (stableSigningReady && file('shaab-club-release.jks').exists()) {
@@ -46,3 +46,4 @@ dependencies {
 }
 
 // Native Android Google sign-in dependency is configured above.
+
